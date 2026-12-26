@@ -26,7 +26,7 @@ function SegmentedControl<T extends string>({
             className={`min-h-11 flex-1 px-3 font-bold cursor-pointer touch-manipulation focus-visible:-outline-offset-2 ${
               isPicked
                 ? "bg-sky-900 text-white dark:bg-sky-200 dark:text-gray-900"
-                : "hover:bg-sky-100 dark:hover:bg-neutral-700"
+                : "hover:bg-sky-100 dark:hover:bg-neutral-600"
             }`}
           >
             {option.label}

@@ -623,8 +623,10 @@ const Standings: React.FC<StandingsProps> = ({
                 <div key={section.key} className="overflow-x-auto pb-3">
                   <table className="w-full whitespace-nowrap text-sm md:text-base">
                     {section.title && (
-                      <caption className="sticky left-0 p-1.5 text-left font-bold">
-                        {section.title}
+                      <caption className="p-1.5 text-left font-bold">
+                        <span className="sticky left-1.5 inline-block">
+                          {section.title}
+                        </span>
                       </caption>
                     )}
                     <thead>

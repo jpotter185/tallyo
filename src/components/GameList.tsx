@@ -42,24 +42,29 @@ const GameList: React.FC<GameListProps> = ({
       {!isLoading && !error && games.length === 0 && (
         <div>No games match filter</div>
       )}
-      {groups.map((group) => (
-        <section key={group.title}>
-          {showTitles && (
-            <h2 className="pt-3 pb-2 font-mono font-bold">{group.title}</h2>
-          )}
-          <div className="grid items-start gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {group.games.map((game) => (
-              <GameCard
-                key={game.id}
-                game={game}
-                isOpen={!!openGames[game.id]}
-                toggleOpenGame={() => toggleOpenGame(game.id)}
-                league={league}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
+      {/* One flat grid, so a card that changes group when its game starts or
+          ends only moves, and keeps its open sections. */}
+      <div className="grid items-start gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        {groups.flatMap((group) => [
+          showTitles && (
+            <h2
+              key={group.title}
+              className="col-span-full pt-2 font-mono font-bold"
+            >
+              {group.title}
+            </h2>
+          ),
+          ...group.games.map((game) => (
+            <GameCard
+              key={game.id}
+              game={game}
+              isOpen={!!openGames[game.id]}
+              toggleOpenGame={() => toggleOpenGame(game.id)}
+              league={league}
+            />
+          )),
+        ])}
+      </div>
     </div>
   );
 };

@@ -52,11 +52,10 @@ function toListedWeek(
 ): SeasonWeek {
   const seasonType = context.seasonType.toString();
   const lastWeek = config.numberOfWeeks.get(seasonType) ?? 1;
-  const isListed = context.week >= 1 && context.week <= lastWeek;
   return {
     year: String(context.year),
     seasonType,
-    week: isListed ? String(context.week) : "1",
+    week: String(Math.min(Math.max(context.week, 1), lastWeek)),
   };
 }
 

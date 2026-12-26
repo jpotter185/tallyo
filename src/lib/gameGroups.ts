@@ -1,6 +1,10 @@
 import { Game } from "@/types/api-contract";
 import { dayFormatter } from "@/lib/format/dateFormatter";
-import { isFinalGame, isLiveDashboardGame } from "./gameStatus";
+import {
+  isCalledOffGame,
+  isFinalGame,
+  isLiveDashboardGame,
+} from "./gameStatus";
 
 export interface GameGroup {
   title: string;
@@ -50,26 +54,30 @@ export function groupGames(games: Game[], now = Date.now()): GameGroup[] {
     return groupByDay(others, now);
   }
 
+  const isCalledOff = (game: Game) => isCalledOffGame(game.gameStatus);
   const isToday = (game: Game) => startOfDay(startOf(game)) === today;
   const todays = others.filter(isToday);
   const upcoming = others.filter((game) => !isOver(game) && !isToday(game));
   const results = others
     .filter((game) => isOver(game) && !isToday(game))
     .reverse();
-  const latestDay = results.length > 0 ? startOfDay(startOf(results[0])) : 0;
+  const newestResult = results.find((game) => isFinalGame(game.gameStatus));
+  const latestDay = newestResult && startOfDay(startOf(newestResult));
   const latest = results.filter(
     (game) => startOfDay(startOf(game)) === latestDay,
   );
-  const earlier = results.slice(latest.length);
+  const earlier = results.filter((game) => !latest.includes(game));
 
   return [
     { title: "Live now", games: live },
-    // Games still to come first, then today's finished ones.
+    // Games still to come first, then today's finished ones and any that were
+    // called off.
     {
       title: "Today",
       games: [
-        ...todays.filter((game) => !isOver(game)),
+        ...todays.filter((game) => !isOver(game) && !isCalledOff(game)),
         ...todays.filter(isOver),
+        ...todays.filter((game) => !isOver(game) && isCalledOff(game)),
       ],
     },
     { title: "Latest results", games: latest },

@@ -59,6 +59,7 @@ const WeekPicker: React.FC<WeekPickerProps> = ({
         options={weeks}
         displayMap={new Map(weeks.map((week) => [week, `Week ${week}`]))}
         value={value.week}
+        minWidth="min-w-49"
         onChange={(week) => onChange({ ...value, week })}
         onPrevious={previous && (() => onChange(previous))}
         onNext={next && (() => onChange(next))}

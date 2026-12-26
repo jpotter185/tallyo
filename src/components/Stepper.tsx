@@ -8,6 +8,9 @@ interface StepperProps {
   displayMap: Map<string, string>;
   value: string;
   onChange: (value: string) => void;
+  // A min-w class with room for the longest option. Without it the browser
+  // cuts the text off before it lets the row wrap.
+  minWidth: string;
   // Where the arrows go. Undefined turns the arrow off.
   onPrevious?: () => void;
   onNext?: () => void;
@@ -22,12 +25,13 @@ const Stepper: React.FC<StepperProps> = ({
   options,
   displayMap,
   value,
+  minWidth,
   onChange,
   onPrevious,
   onNext,
 }) => {
   return (
-    <div className="flex flex-1 gap-1.5 sm:flex-none">
+    <div className={`flex flex-1 gap-1 sm:flex-none ${minWidth}`}>
       <button
         type="button"
         aria-label={`Previous ${unit}`}

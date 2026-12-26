@@ -29,6 +29,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
         options={isoDates}
         displayMap={dates}
         value={value}
+        minWidth="min-w-66"
         onChange={onChange}
         onPrevious={previous ? () => onChange(previous) : undefined}
         onNext={next ? () => onChange(next) : undefined}
