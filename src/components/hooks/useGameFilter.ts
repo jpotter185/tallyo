@@ -1,8 +1,9 @@
 import {
   ALL_GAMES,
   FilterOption,
+  conferenceOf,
+  conferenceWithoutTeams,
   filterGames,
-  isConferenceFilter,
   listConferences,
   listFilterOptions,
 } from "@/lib/gameFilter";
@@ -37,23 +38,26 @@ export function useGameFilter(
     return null;
   }
 
-  const conferences = listConferences(standings ?? [], labels);
+  // Until the standings load, a picked conference shows no games rather than
+  // every game.
+  const picked = conferenceOf(saved);
+  const isLoading = !!picked && !standings && !hasStandingsError;
+  const conferences = isLoading
+    ? [conferenceWithoutTeams(picked, labels)]
+    : listConferences(standings ?? [], labels);
   const options = listFilterOptions(games, conferences);
   // A saved filter that this week doesn't have shows every game, and is still
   // there for the next week.
   const value = options.some((option) => option.value === saved)
     ? saved
     : ALL_GAMES;
-  // Shows nothing rather than every game until the conference's teams are known.
-  const isLoading =
-    isConferenceFilter(saved) && !standings && !hasStandingsError;
 
   return {
     options,
     value,
     onChange: (next) =>
       writeLocalStore(storageKey(league), next === ALL_GAMES ? null : next),
-    apply: (all) => (isLoading ? [] : filterGames(all, value, conferences)),
+    apply: (all) => filterGames(all, value, conferences),
     isLoading,
   };
 }

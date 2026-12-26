@@ -16,8 +16,24 @@ export interface FilterOption {
   label: string;
 }
 
-export const isConferenceFilter = (filter: string): boolean =>
-  filter.startsWith(CONFERENCE_PREFIX);
+// The conference a filter is for, or undefined for the other filters.
+export const conferenceOf = (filter: string): string | undefined =>
+  filter.startsWith(CONFERENCE_PREFIX)
+    ? filter.slice(CONFERENCE_PREFIX.length)
+    : undefined;
+
+const conferenceLabel = (name: string, labels: Map<string, string>): string =>
+  labels.get(name) ?? name.replace(/ Conference$/, "");
+
+// Stands in for a picked conference in the menu until its teams are known.
+export const conferenceWithoutTeams = (
+  name: string,
+  labels: Map<string, string>,
+): Conference => ({
+  name,
+  label: conferenceLabel(name, labels),
+  teamIds: new Set(),
+});
 
 // Conferences with a label come first, in the order of the labels. The rest are
 // alphabetical, without the word "Conference".
@@ -31,7 +47,7 @@ export function listConferences(
   return standings
     .map(({ groupName, teams }) => ({
       name: groupName,
-      label: labels.get(groupName) ?? groupName.replace(/ Conference$/, ""),
+      label: conferenceLabel(groupName, labels),
       teamIds: new Set(teams.map(({ id }) => id)),
     }))
     .sort(
@@ -70,9 +86,8 @@ export function filterGames(
   if (filter === TOP_25) {
     return games.filter(isRanked);
   }
-  const conference = conferences.find(
-    ({ name }) => filter === `${CONFERENCE_PREFIX}${name}`,
-  );
+  const picked = conferenceOf(filter);
+  const conference = conferences.find(({ name }) => name === picked);
   return conference
     ? games.filter((game) =>
         [game.homeTeam, game.awayTeam].some(({ teamKey }) =>

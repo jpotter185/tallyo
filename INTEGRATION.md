@@ -34,7 +34,7 @@ contract.
 
 | Frontend route (Next) | Backend endpoint | Notes |
 |---|---|---|
-| `GET /api/games` | `GET /api/v1/games` | Forwards `league`, `year`, `seasonType`, `week`, `date`; unwraps `PageResponse` to `content` |
+| `GET /api/games` | `GET /api/v1/games` | Forwards `league`, `year`, `seasonType`, `week`, `date`, and asks for up to 300 games; unwraps `PageResponse` to `content` |
 | `GET /api/games/current` | `GET /api/v1/games/current` | Backend resolves "current" year/seasonType/week/date via `CalendarService` |
 | `GET /api/games/{id}/details` | `GET /api/v1/games/{gameId}/details` | Stat leaders + scoring plays, persisted from ESPN summary ingestion; `seasonLeaders` until the game starts |
 | `GET /api/context` | `GET /api/v1/games/context` or `/api/v1/games/dates` | `mode=season` → `/context`; `mode=date` → `/dates` |

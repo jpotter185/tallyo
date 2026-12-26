@@ -3,6 +3,8 @@ import { test } from "node:test";
 import {
   ALL_GAMES,
   TOP_25,
+  conferenceOf,
+  conferenceWithoutTeams,
   filterGames,
   listConferences,
   listFilterOptions,
@@ -85,6 +87,16 @@ test("the menu has short names, with the biggest conferences first", () => {
     ).map(({ label }) => label),
     ["Big Sky", "Western Athletic"],
   );
+});
+
+test("a picked conference shows no games until its teams are known", () => {
+  const loading = [conferenceWithoutTeams("Big Ten Conference", labels)];
+  assert.equal(conferenceOf(BIG_TEN), "Big Ten Conference");
+  assert.deepEqual(filterGames(games, BIG_TEN, loading), []);
+  assert.deepEqual(listFilterOptions(games, loading).at(-1), {
+    value: BIG_TEN,
+    label: "Big Ten",
+  });
 });
 
 test("top 25 isn't offered for a week without rankings", () => {

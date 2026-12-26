@@ -227,6 +227,8 @@ export default function SportPage({ league }: SportPageProps) {
   const groups = isBowlSeason
     ? bowls.groups
     : groupGames(applyFilter(isStillBowls ? [] : games));
+  // A day of bowls, or the playoff, is short enough to show whole.
+  const shownFilter = isBowlSeason && bowls.view !== "all" ? null : filter;
   // A day picker already says which day it is, so games picked by day need
   // headings only to split live games from the rest.
   const isPickedByDay =
@@ -277,15 +279,13 @@ export default function SportPage({ league }: SportPageProps) {
                   onChange={setSelectedDate}
                 />
               )}
-              {filter && (!isBowlSeason || bowls.view === "all") && (
-                <GameFilterMenu filter={filter} />
-              )}
+              {shownFilter && <GameFilterMenu filter={shownFilter} />}
               <GameList
                 groups={groups}
                 showTitles={!isPickedByDay || groups.length > 1}
                 showDay={isBowlSeason && bowls.view === "playoff"}
                 error={gamesError}
-                isLoading={isGamesLoading || !!filter?.isLoading}
+                isLoading={isGamesLoading || !!shownFilter?.isLoading}
                 openGames={openGames}
                 toggleOpenGame={toggleGame}
                 league={config}
