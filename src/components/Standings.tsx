@@ -597,7 +597,7 @@ const Standings: React.FC<StandingsProps> = ({
   };
 
   return (
-    <div className="p-2">
+    <div className="reading-text p-2">
       <h2 className="sr-only">{profile.title}</h2>
       {isLoading && <div>Loading...</div>}
       {error && (
@@ -625,7 +625,7 @@ const Standings: React.FC<StandingsProps> = ({
                 <div key={section.key} className="overflow-x-auto pb-3">
                   {/* The cells draw the lines, since shared table borders can
                       come out doubled under the headings in Safari. */}
-                  <table className="w-full border-separate border-spacing-0 whitespace-nowrap text-sm md:text-base">
+                  <table className="w-full border-separate border-spacing-0 whitespace-nowrap">
                     {section.title && (
                       <caption className="p-1.5 text-left font-bold">
                         <span className="sticky left-1.5 inline-block">
@@ -648,7 +648,7 @@ const Standings: React.FC<StandingsProps> = ({
                                     : "ascending"
                                   : undefined
                               }
-                              className={`border-b border-gray-500 px-1.5 md:whitespace-normal ${
+                              className={`border-b border-gray-500 px-1.5 text-[0.8125em] md:whitespace-normal md:text-[1em] ${
                                 col.sticky
                                   ? "sticky left-0 z-20 bg-sky-50 dark:bg-neutral-800 text-left"
                                   : "text-right"
@@ -692,10 +692,10 @@ const Standings: React.FC<StandingsProps> = ({
                               }`}
                             >
                               {col.id === "team" ? (
-                                <span className="flex items-center gap-1.5 font-bold">
+                                <span className="flex w-max max-w-[45vw] flex-wrap items-center gap-1.5 font-bold">
                                   {col.render(row.team)}
                                   {row.tag && (
-                                    <span className="shrink-0 rounded-sm border border-gray-500 px-1 text-xs font-normal">
+                                    <span className="shrink-0 rounded-sm border border-gray-500 px-1 text-[0.8125em] font-normal">
                                       {row.tag}
                                     </span>
                                   )}
