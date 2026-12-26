@@ -27,7 +27,7 @@ const Header: React.FC = () => {
   const pathname = usePathname();
 
   return (
-    <div className="p-1 font-mono border bg-sky-200 dark:bg-neutral-800 border border-gray-300 dark:border-gray-500">
+    <div className="relative p-1 font-mono border bg-sky-200 dark:bg-neutral-800 border border-gray-300 dark:border-gray-500">
       <div className="p-1 text-4xl font-extrabold text-gray-900 dark:text-white bg-color-white">
         Tallyo
       </div>

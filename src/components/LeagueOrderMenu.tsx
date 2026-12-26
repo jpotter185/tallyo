@@ -16,22 +16,50 @@ interface LeagueOrderMenuProps {
   resetPrefs: () => void;
 }
 
-// Swaps a listed league with its listed neighbour. The swap happens in the
-// full order, so leagues the menu doesn't list keep their places.
-function swapListedLeagues(
+interface LeagueGroup {
+  title: string | null;
+  leagues: LeagueRuntimeConfig[];
+}
+
+// Swaps a listed league with its neighbour in the same group. The swap
+// happens in the full order, so every other league keeps its place.
+function swapLeagues(
   allIds: LeagueId[],
-  listedIds: LeagueId[],
+  groupIds: LeagueId[],
   index: number,
   offset: -1 | 1,
 ): LeagueId[] {
-  const from = allIds.indexOf(listedIds[index]);
-  const to = allIds.indexOf(listedIds[index + offset]);
+  const from = allIds.indexOf(groupIds[index]);
+  const to = allIds.indexOf(groupIds[index + offset]);
   if (from < 0 || to < 0) {
     return allIds;
   }
   const next = [...allIds];
   [next[from], next[to]] = [next[to], next[from]];
   return next;
+}
+
+// The menu lists the leagues in the order the tabs show them. While in-season
+// leagues go first, a league can only move within its own group, so every
+// arrow press visibly moves a tab.
+function groupLeagues(
+  leagues: LeagueRuntimeConfig[],
+  inSeasonIds: Set<LeagueId> | null,
+  alwaysUseMyOrder: boolean,
+): LeagueGroup[] {
+  if (alwaysUseMyOrder || !inSeasonIds) {
+    return [{ title: null, leagues }];
+  }
+  return [
+    {
+      title: "In season",
+      leagues: leagues.filter((league) => inSeasonIds.has(league.id)),
+    },
+    {
+      title: "Off season",
+      leagues: leagues.filter((league) => !inSeasonIds.has(league.id)),
+    },
+  ].filter((group) => group.leagues.length > 0);
 }
 
 const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
@@ -51,7 +79,7 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
     if (!isOpen) {
       return;
     }
-    const closeOnOutsideClick = (event: PointerEvent) => {
+    const closeOnOutsidePress = (event: PointerEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
         setIsOpen(false);
       }
@@ -62,101 +90,109 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
         triggerRef.current?.focus();
       }
     };
-    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("pointerdown", closeOnOutsidePress);
     document.addEventListener("keydown", closeOnEscape);
     return () => {
-      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("pointerdown", closeOnOutsidePress);
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [isOpen]);
 
   const allIds = savedOrder.map((league) => league.id);
-  const listedIds = leagues.map((league) => league.id);
-  const move = (index: number, offset: -1 | 1) => {
+  const groups = groupLeagues(leagues, inSeasonIds, prefs.alwaysUseMyOrder);
+
+  const move = (groupIds: LeagueId[], index: number, offset: -1 | 1) => {
     const target = index + offset;
-    if (target < 0 || target >= listedIds.length) {
+    if (target < 0 || target >= groupIds.length) {
       return;
     }
     setPrefs({
       ...prefs,
-      order: swapListedLeagues(allIds, listedIds, index, offset),
+      order: swapLeagues(allIds, groupIds, index, offset),
     });
     // The row moves in the page, which can drop focus; put it back on the
     // same arrow so the next key press keeps moving the same league.
-    const selector = `[data-move="${listedIds[index]}:${offset}"]`;
+    const selector = `[data-move="${groupIds[index]}:${offset}"]`;
     requestAnimationFrame(() => {
       containerRef.current?.querySelector<HTMLButtonElement>(selector)?.focus();
     });
   };
-  // aria-disabled instead of disabled keeps the arrow focusable when it
-  // reaches the end of the list.
+
+  // Arrows are 40px square so they're easy to tap on a phone. aria-disabled
+  // instead of disabled keeps an arrow focusable when it reaches the end.
   const arrowClass =
-    "p-1 rounded-md hover:bg-sky-100 dark:hover:bg-neutral-700 aria-disabled:opacity-30 aria-disabled:hover:bg-transparent aria-disabled:cursor-default";
+    "flex h-10 w-10 items-center justify-center rounded-md border border-gray-300 dark:border-gray-500 touch-manipulation hover:bg-sky-100 dark:hover:bg-neutral-700 aria-disabled:opacity-30 aria-disabled:hover:bg-transparent aria-disabled:cursor-default";
 
   return (
-    <div ref={containerRef} className="relative inline-block">
+    // Below the sm breakpoint the wrapper isn't positioned, so the panel
+    // spans the header (which is) instead of hanging off the screen edge.
+    <div ref={containerRef} className="inline-block sm:relative">
       <button
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        title="Reorder leagues"
-        className="p-1 inline-flex items-center gap-1 rounded-md font-medium transition-colors duration-200 hover:text-white"
+        className="p-1 inline-flex items-center gap-1 rounded-md font-medium touch-manipulation transition-colors duration-200 hover:text-white"
       >
         <ArrowUpDown className="w-4 h-4" aria-hidden="true" />
-        <span className="sr-only sm:not-sr-only">Reorder</span>
+        <span>Reorder</span>
       </button>
       {isOpen && (
         <div
           role="dialog"
           aria-label="League order"
-          className="absolute right-0 sm:left-0 sm:right-auto z-20 mt-1 w-64 p-3 space-y-3 rounded-md border border-gray-300 dark:border-gray-500 bg-sky-50 dark:bg-neutral-800 text-gray-900 dark:text-white shadow-lg"
+          className="absolute left-1 right-1 sm:left-0 sm:right-auto sm:w-72 z-20 mt-1 p-3 space-y-3 rounded-md border border-gray-300 dark:border-gray-500 bg-sky-50 dark:bg-neutral-800 text-gray-900 dark:text-white shadow-lg"
         >
           <div className="font-bold">League order</div>
-          <ol className="space-y-1">
-            {leagues.map((league, index) => (
-              <li
-                key={league.id}
-                className="flex items-center justify-between gap-2"
-              >
-                <span>
-                  {league.label}
-                  {inSeasonIds?.has(league.id) ? (
-                    <span className="ml-2 text-xs text-gray-600 dark:text-gray-300">
-                      in season
-                    </span>
-                  ) : null}
-                </span>
-                <span className="flex">
-                  <button
-                    type="button"
-                    data-move={`${league.id}:-1`}
-                    onClick={() => move(index, -1)}
-                    aria-disabled={index === 0}
-                    aria-label={`Move ${league.label} up`}
-                    className={arrowClass}
-                  >
-                    <ChevronUp className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    data-move={`${league.id}:1`}
-                    onClick={() => move(index, 1)}
-                    aria-disabled={index === leagues.length - 1}
-                    aria-label={`Move ${league.label} down`}
-                    className={arrowClass}
-                  >
-                    <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ol>
-          <label className="flex items-start gap-2 text-sm">
+          {groups.map((group) => {
+            const groupIds = group.leagues.map((league) => league.id);
+            return (
+              <div key={group.title ?? "all"} className="space-y-1">
+                {group.title ? (
+                  <div className="text-xs uppercase text-gray-600 dark:text-gray-300">
+                    {group.title}
+                  </div>
+                ) : null}
+                <ol className="space-y-1">
+                  {group.leagues.map((league, index) => (
+                    <li
+                      key={league.id}
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <span>{league.label}</span>
+                      <span className="flex gap-2">
+                        <button
+                          type="button"
+                          data-move={`${league.id}:-1`}
+                          onClick={() => move(groupIds, index, -1)}
+                          aria-disabled={index === 0}
+                          aria-label={`Move ${league.label} up`}
+                          className={arrowClass}
+                        >
+                          <ChevronUp className="w-5 h-5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          data-move={`${league.id}:1`}
+                          onClick={() => move(groupIds, index, 1)}
+                          aria-disabled={index === group.leagues.length - 1}
+                          aria-label={`Move ${league.label} down`}
+                          className={arrowClass}
+                        >
+                          <ChevronDown className="w-5 h-5" aria-hidden="true" />
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            );
+          })}
+          <label className="flex items-center gap-2 text-sm min-h-10 touch-manipulation">
             <input
               type="checkbox"
-              className="mt-1"
+              className="h-5 w-5"
               checked={prefs.alwaysUseMyOrder}
               onChange={(event) =>
                 setPrefs({ ...prefs, alwaysUseMyOrder: event.target.checked })
@@ -167,14 +203,14 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
           <p className="text-xs text-gray-600 dark:text-gray-300">
             {prefs.alwaysUseMyOrder
               ? "The tabs stay in this order all year."
-              : "Leagues in season move to the front, in this order."}{" "}
+              : "Leagues in season come first, so you reorder within each group."}{" "}
             Saved in this browser only.
           </p>
           <button
             type="button"
             onClick={resetPrefs}
             disabled={!hasSavedPrefs}
-            className="text-sm underline disabled:no-underline disabled:opacity-40"
+            className="min-h-10 text-sm underline touch-manipulation disabled:no-underline disabled:opacity-40"
           >
             Reset to default
           </button>
