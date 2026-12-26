@@ -17,7 +17,7 @@ interface StepperProps {
 }
 
 const arrowClass =
-  "flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-gray-500 cursor-pointer touch-manipulation hover:bg-sky-100 dark:hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent";
+  "flex h-11 min-w-11 items-center justify-center rounded-lg border border-gray-500 cursor-pointer touch-manipulation hover:bg-sky-100 dark:hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent";
 
 // A picker with an arrow on each side to go one step back or forward.
 const Stepper: React.FC<StepperProps> = ({
@@ -31,7 +31,7 @@ const Stepper: React.FC<StepperProps> = ({
   onNext,
 }) => {
   return (
-    <div className={`flex flex-1 gap-1 sm:flex-none ${minWidth}`}>
+    <div className={`flex flex-1 items-center gap-1 sm:flex-none ${minWidth}`}>
       <button
         type="button"
         aria-label={`Previous ${unit}`}
