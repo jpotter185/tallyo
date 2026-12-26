@@ -78,7 +78,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
     playerSides.find((side) => side.statSide === pickedSide) ?? playerSides[0];
 
   return (
-    <div>
+    <div className="reading-text">
       {game.lastPlay && (
         <div className="p-2 flex flex-col place-items-center items-center justify-center">
           Last Play:
@@ -113,13 +113,13 @@ const FullSizeGameCard: React.FC<GameProps> = ({
         />
       )}
       {isScoringPlaysOpen && (
-        <div className="border rounded overflow-hidden divide-y">
+        <div className="border rounded overflow-hidden divide-y break-words">
           {scoringPlays.map((play) => {
             const hasRunningScore =
               play.homeScore != null && play.awayScore != null;
             return (
-              <div className="p-1" key={play.id}>
-                <div>
+              <div className="p-2" key={play.id}>
+                <div className="text-[0.8125em]">
                   {league.scoringPlayPeriodLabel(
                     play.period,
                     play.clock,
@@ -133,7 +133,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                     : `${play.teamName} ${play.scoringType} - ${play.displayText}`}
                 </div>
                 {hasRunningScore && (
-                  <div>
+                  <div className="font-semibold">
                     {left.team.abbreviation}{" "}
                     {left.statSide === "homeStats"
                       ? play.homeScore
@@ -161,11 +161,11 @@ const FullSizeGameCard: React.FC<GameProps> = ({
         />
       )}
       {leaders.size > 0 && isStatsOpen && (
-        <div className="border rounded overflow-hidden divide-y">
+        <div className="border rounded overflow-hidden divide-y break-words">
           <div className="grid grid-cols-3 text-center divide-x font-semibold">
-            <div>{left.team.abbreviation}</div>
-            <div>Stat</div>
-            <div>{right.team.abbreviation}</div>
+            <div className="py-1.5">{left.team.abbreviation}</div>
+            <div className="py-1.5">Stat</div>
+            <div className="py-1.5">{right.team.abbreviation}</div>
           </div>
           {Array.from(leaders.values()).map((leader) => {
             const statName = leader.name;
@@ -188,13 +188,19 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                 key={statName}
                 className="grid grid-cols-3 text-center divide-x"
               >
-                <div>
-                  <div>{leftLeader?.playerShortName}</div>
+                <div className="px-1 py-2">
+                  <div className="font-semibold">
+                    {leftLeader?.playerShortName}
+                  </div>
                   <div>{leftLeader?.displayValue}</div>
                 </div>
-                <div>{leftLeader?.displayName || rightLeader?.displayName}</div>
-                <div>
-                  <div>{rightLeader?.playerShortName}</div>
+                <div className="px-1 py-2">
+                  {leftLeader?.displayName || rightLeader?.displayName}
+                </div>
+                <div className="px-1 py-2">
+                  <div className="font-semibold">
+                    {rightLeader?.playerShortName}
+                  </div>
                   <div>{rightLeader?.displayValue}</div>
                 </div>
               </div>
@@ -233,14 +239,17 @@ const FullSizeGameCard: React.FC<GameProps> = ({
             >
               {/* The cells draw the lines, since shared table borders can come
                   out doubled under the headings in Safari. */}
-              <table className="w-full border-separate border-spacing-0 text-xs whitespace-nowrap">
+              <table className="w-full border-separate border-spacing-0 whitespace-nowrap">
                 <thead>
                   <tr className="font-semibold">
-                    <th className="sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-b p-1 text-left">
+                    <th className="sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-b px-1.5 py-2 text-left">
                       {categoryTitle(group.category)}
                     </th>
                     {group.labels.map((label) => (
-                      <th key={label} className="border-b p-1 text-right">
+                      <th
+                        key={label}
+                        className="border-b px-1.5 py-2 text-right text-[0.8125em]"
+                      >
                         {label}
                       </th>
                     ))}
@@ -250,17 +259,19 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                   {group.players.map((player) => (
                     <tr key={player.playerId} className="group">
                       <td
-                        className={`sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-b group-last:border-b-0 p-1 text-left ${
+                        className={`sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-b group-last:border-b-0 px-1.5 py-2 text-left ${
                           player.starter === false ? "pl-4" : ""
                         }`}
                       >
                         {player.playerShortName ?? player.playerName}{" "}
-                        <span className="opacity-70">{player.position}</span>
+                        <span className="text-[0.8125em] opacity-70">
+                          {player.position}
+                        </span>
                       </td>
                       {player.stats.map((value, index) => (
                         <td
                           key={index}
-                          className="border-b group-last:border-b-0 p-1 text-right"
+                          className="border-b group-last:border-b-0 px-1.5 py-2 text-right tabular-nums"
                         >
                           {value}
                         </td>
@@ -282,20 +293,20 @@ const FullSizeGameCard: React.FC<GameProps> = ({
         />
       )}
       {teamStatRows.length > 0 && isTeamStatsOpen && (
-        <div className="border rounded overflow-hidden divide-y">
-          <div className="grid grid-cols-3 text-center divide-x font-semibold">
-            <div>{left.team.abbreviation}</div>
-            <div>Team Stats</div>
-            <div>{right.team.abbreviation}</div>
+        <div className="border rounded overflow-hidden divide-y break-words">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] text-center divide-x font-semibold">
+            <div className="py-1.5">{left.team.abbreviation}</div>
+            <div className="py-1.5">Team Stats</div>
+            <div className="py-1.5">{right.team.abbreviation}</div>
           </div>
           {teamStatRows.map((row) => (
             <div
-              className="grid grid-cols-3 text-center divide-x"
+              className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] text-center divide-x"
               key={row.key}
             >
-              <div>{row.left}</div>
-              <div>{row.label}</div>
-              <div>{row.right}</div>
+              <div className="px-1 py-1.5">{row.left}</div>
+              <div className="px-1 py-1.5">{row.label}</div>
+              <div className="px-1 py-1.5">{row.right}</div>
             </div>
           ))}
         </div>

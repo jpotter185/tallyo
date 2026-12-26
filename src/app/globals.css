@@ -19,6 +19,24 @@
   }
 }
 
+/* Text people read closely: stats, scoring plays and standings. Sizes inside it
+   are in em, so they all follow this one. */
+@layer components {
+  .reading-text {
+    font-size: 1rem;
+  }
+
+  /* On an iPhone or iPad this is Apple's body size, 17px unless the person has
+     picked another text size in Settings. Macs skip it, where it is 13px. */
+  @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+    .reading-text {
+      font: -apple-system-body;
+      font-family: inherit;
+      line-height: 1.5;
+    }
+  }
+}
+
 /* Keeps what the keyboard moves to clear of the league tabs at the top. */
 html {
   scroll-padding-top: 3rem;

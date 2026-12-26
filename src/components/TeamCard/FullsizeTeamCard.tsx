@@ -52,7 +52,7 @@ const FullsizeTeamCard: React.FC<TeamCardProps> = ({
             : team.abbreviation}
         </div>
 
-        <div className="text-xs">{record}</div>
+        <div className="text-sm">{record}</div>
         {showTimeouts &&
           timeouts != null &&
           shouldShowLiveGameDetails(gameStatus) && (
