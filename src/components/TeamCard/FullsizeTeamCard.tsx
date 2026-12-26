@@ -8,7 +8,7 @@ interface TeamCardProps {
   winner?: string;
   possessionTeamId?: string;
   timeouts?: number;
-  league: string;
+  showTimeouts: boolean;
   gameStatus?: string;
   homeTeam: boolean;
   showScore: boolean;
@@ -23,7 +23,7 @@ const FullsizeTeamCard: React.FC<TeamCardProps> = ({
   winner,
   possessionTeamId,
   timeouts,
-  league,
+  showTimeouts,
   gameStatus,
   homeTeam,
   showScore,
@@ -53,7 +53,7 @@ const FullsizeTeamCard: React.FC<TeamCardProps> = ({
         </div>
 
         <div className="text-xs">{record}</div>
-        {timeouts !== undefined && league === "nfl" && (
+        {showTimeouts && timeouts != null && (
           <div className="flex items-center gap-1 mt-1">
             {[...Array(3)].map((_, i) => (
               <div

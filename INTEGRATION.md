@@ -94,8 +94,11 @@ that flow backend → frontend at runtime:
   NHL/MLS standings is gone; those leagues now report `supportsStandings=true`
   from the enum itself.
 - Presentation-only maps (team-stat labels per `statsProfile` in
-  `src/lib/leagues/statDisplayMaps.ts`, standings column profiles in
-  `Standings.tsx`) stay client-side, keyed by backend metadata.
+  `src/lib/leagues/statDisplayMaps.ts`; `STANDINGS_LAYOUTS` and
+  `SCORING_PLAY_PERIOD_LABELS` in `leagueConfig.ts`, which pick the standings
+  columns in `Standings.tsx` and how scoring-play periods read) stay
+  client-side, keyed by backend metadata. Game cards get the whole league
+  config as a prop, so they follow the backend flags too.
 
 ## Timezone handling
 
@@ -176,8 +179,10 @@ frontend interval (10s).
    behave.
 2. **Contract:** update `openapi.yaml` (at minimum the `league` enum lists).
 3. **Frontend:** run `npm run gen:api-types`; add `DEFAULT_LEAGUE_METADATA`
-   (and `UI_PRESETS` if season-mode) entries in `leagueConfig.ts`; add a stat
-   display map in `statDisplayMaps.ts` if it's a new stats profile. The dynamic
+   (and `UI_PRESETS` if season-mode) entries in `leagueConfig.ts`, plus a
+   `STANDINGS_LAYOUTS` entry if it needs its own standings columns; for a new
+   stats profile, add a stat display map in `statDisplayMaps.ts` and a
+   `SCORING_PLAY_PERIOD_LABELS` entry (it falls back to football's). The dynamic
    `[league]` route picks it up with no new routing.
 4. **Validate:** `npm run lint && npx tsc --noEmit && npm run build` here;
    `./mvnw -q -DskipTests compile` in the backend.

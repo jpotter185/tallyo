@@ -1,5 +1,5 @@
 import { Game, Team } from "@/types/api-contract";
-import { isHomeTeamLeftAligned } from "./leagues/leagueConfig";
+import { TeamOrder } from "./leagues/leagueConfig";
 
 export type GameSide = {
   team: Team;
@@ -9,7 +9,10 @@ export type GameSide = {
   statSide: "homeStats" | "awayStats";
 };
 
-export function getGameSides(game: Game): { left: GameSide; right: GameSide } {
+export function getGameSides(
+  game: Game,
+  teamOrder: TeamOrder,
+): { left: GameSide; right: GameSide } {
   const homeSide: GameSide = {
     team: game.homeTeam,
     score: game.homeScore,
@@ -25,7 +28,7 @@ export function getGameSides(game: Game): { left: GameSide; right: GameSide } {
     statSide: "awayStats",
   };
 
-  return isHomeTeamLeftAligned(game.league)
+  return teamOrder === "home-left"
     ? { left: homeSide, right: awaySide }
     : { left: awaySide, right: homeSide };
 }

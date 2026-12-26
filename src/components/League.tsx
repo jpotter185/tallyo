@@ -4,6 +4,7 @@ import Selector from "./Selector";
 import { Dispatch, SetStateAction } from "react";
 import CollapsableSection from "./CollapsableSection";
 import { Game } from "@/types/api-contract";
+import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 
 interface LeagueProps {
   games: Game[];
@@ -26,7 +27,7 @@ interface LeagueProps {
   setCustomSelectorValue?: Dispatch<SetStateAction<string>>;
   showYearSelector?: boolean;
   yearOptions?: string[];
-  statsToDisplay: Map<string, string>;
+  league: LeagueRuntimeConfig;
 }
 
 const League: React.FC<LeagueProps> = ({
@@ -50,7 +51,7 @@ const League: React.FC<LeagueProps> = ({
   setCustomSelectorValue,
   showYearSelector = true,
   yearOptions = [],
-  statsToDisplay,
+  league,
 }) => {
   return (
     <div>
@@ -124,7 +125,7 @@ const League: React.FC<LeagueProps> = ({
                       game={game}
                       isOpen={!!openGames[game.id]}
                       toggleOpenGame={() => toggleOpenGame(game.id)}
-                      statsToDisplay={statsToDisplay}
+                      league={league}
                     />
                   );
                 })}

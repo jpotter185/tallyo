@@ -5,6 +5,7 @@ import useSWR from "swr";
 import { fetcher } from "@/lib/api/fetcher";
 import { gameDetailsUrl } from "@/lib/api/client";
 import { shouldPollGameStats } from "@/lib/gameStatus";
+import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 import { Game, GameDetails, StatLeader } from "@/types/api-contract";
 import FullsizeGameCard from "./FullSizeGameCard";
 import CompactGameCard from "./CompactGameCard";
@@ -13,14 +14,14 @@ interface GameProps {
   game: Game;
   isOpen: boolean;
   toggleOpenGame: () => void;
-  statsToDisplay: Map<string, string>;
+  league: LeagueRuntimeConfig;
 }
 
 const GameCard: React.FC<GameProps> = ({
   game,
   isOpen,
   toggleOpenGame,
-  statsToDisplay,
+  league,
 }) => {
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isScoringPlaysOpen, setIsScoringPlaysOpen] = useState(false);
@@ -63,10 +64,10 @@ const GameCard: React.FC<GameProps> = ({
           playerGroups={details?.players ?? []}
           isPlayersOpen={isPlayersOpen}
           togglePlayers={() => setIsPlayersOpen((open) => !open)}
-          statsToDisplay={statsToDisplay}
+          league={league}
         />
       ) : (
-        <CompactGameCard game={game} />
+        <CompactGameCard game={game} teamOrder={league.teamOrder} />
       )}
     </div>
   );
