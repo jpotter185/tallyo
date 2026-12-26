@@ -11,6 +11,7 @@ import { isLiveDashboardGame } from "@/lib/gameStatus";
 import { Game, LeagueMetadata } from "@/types/api-contract";
 import GameCard from "./GameCard/GameCard";
 import CollapsableSection from "./CollapsableSection";
+import { useLeagueOrder } from "./hooks/useLeagueOrder";
 
 interface LiveLeagueSectionProps {
   league: LeagueRuntimeConfig;
@@ -61,9 +62,15 @@ const Dashboard: React.FC = () => {
     leaguesUrl(),
     fetcher,
   );
-  const liveLeagues = buildLeagueConfigs(
+  const leagues = buildLeagueConfigs(
     leaguesMetadata ?? getFallbackLeagueMetadata(),
-  ).filter((league) => league.showInDashboard);
+  );
+  // Fetch in config order so the request key doesn't change when the order
+  // does; show the sections in the person's order.
+  const liveLeagues = leagues.filter((league) => league.showInDashboard);
+  const orderedLiveLeagues = useLeagueOrder(leagues).ordered.filter(
+    (league) => league.showInDashboard,
+  );
   const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const { data: liveGamesByLeague, isLoading } = useSWR(
     ["live-games", userTimeZone, ...liveLeagues.map((league) => league.id)],
@@ -96,7 +103,7 @@ const Dashboard: React.FC = () => {
       {!isLoading && !hasAnyLiveGames ? (
         <div>No live games right now...</div>
       ) : null}
-      {liveLeagues.map((league) => (
+      {orderedLiveLeagues.map((league) => (
         <LiveLeagueSection
           key={league.id}
           league={league}
