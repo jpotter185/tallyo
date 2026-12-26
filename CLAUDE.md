@@ -2,10 +2,12 @@
 
 Next.js UI for tallyo.us, deployed on Vercel. It has no database or backend logic of its own: the routes under `src/app/api/` proxy to the Spring Boot backend in the sibling repo `../tallyo-backend`, which owns the API contract (`../tallyo-backend/openapi.yaml`).
 
-## Checking your work
-- There's no test suite. Check with `npm run lint` (it runs `eslint --fix`), `npx tsc --noEmit` and `npm run build`.
-- `npm run gen:api-types` regenerates `src/types/api.generated.ts` from `../tallyo-backend/openapi.yaml`, so it needs the backend repo checked out next to this one. Regenerate that file rather than editing it by hand: CI runs `npm run check:api-contract`, which fails when it's out of date.
-- To run against a local backend and check pages end to end, use the `verify` skill.
+## Before calling it done
+- Run `bash scripts/check.sh` before calling work done, and show the command and its output rather than only saying it passed. It runs lint (without `--fix`), `tsc --noEmit` and the API contract check, and ends with a list of what failed. CI (`contract-check.yml`) and the Vercel preview build run the same checks on every PR.
+- The contract check regenerates `src/types/api.generated.ts` from `../tallyo-backend/openapi.yaml`, so it needs the backend repo checked out next to this one (the script says when it skipped it). Regenerate that file with `npm run gen:api-types` rather than editing it by hand.
+- For UI changes, use the `verify` skill to run against a local backend and check the pages.
+- Before opening a PR, have a fresh subagent review the diff against `REVIEW.md` (for example with `/code-review`). Fix the findings that hold up, list the rest in the PR with the reason, and stop after one round.
+- Cloud sessions also run the script through a Stop hook (`.claude/hooks/on-stop.sh`), and deny rules keep the script, hooks and settings from being edited. Project threads don't load `.claude/settings.json`, so run the script yourself there.
 
 ## Conventions
 - Proxy routes pass the backend's status and body straight through on errors instead of reshaping them, so the UI always sees the backend's error envelope. `src/app/api/games/route.ts` shows the pattern.
