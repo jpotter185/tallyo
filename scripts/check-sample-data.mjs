@@ -94,12 +94,13 @@ for (const vercelEnv of ["production", "development", "", undefined]) {
         assert.deepEqual(await response.json(), backendDown);
       }
 
-      const page = await (await fetch(APP)).text();
+      // A league page is rendered per request, unlike the prebuilt dashboard.
+      const page = await (await fetch(`${APP}/nfl`)).text();
       assert.ok(!page.includes(BANNER), "the sample data banner showed");
     },
   );
 
-  await withApp({ VERCEL_ENV: vercelEnv, BACKEND_URL: undefined }, async () => {
+  await withApp({ VERCEL_ENV: vercelEnv, BACKEND_URL: "" }, async () => {
     const response = await fetch(`${APP}/api/leagues`);
     assert.equal(response.status, 500, "a missing BACKEND_URL was hidden");
   });
@@ -107,7 +108,10 @@ for (const vercelEnv of ["production", "development", "", undefined]) {
 }
 
 // Previews get data for everything the pages request, with no backend at all.
-await withApp({ VERCEL_ENV: "preview", BACKEND_URL: undefined }, async () => {
+await withApp({ VERCEL_ENV: "preview", BACKEND_URL: "" }, async () => {
+  const page = await (await fetch(`${APP}/nfl`)).text();
+  assert.ok(page.includes(BANNER), "the sample data banner is missing");
+
   const leagues = await getJson("/api/leagues");
   assert.deepEqual(leagues.map(({ id }) => id).sort(), [...LEAGUES].sort());
 

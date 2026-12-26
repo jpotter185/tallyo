@@ -1,5 +1,5 @@
 import { Game, Team } from "@/types/api-contract";
-import { LeagueId } from "@/lib/leagues/leagueConfig";
+import { LeagueId, getLeagueConfigById } from "@/lib/leagues/leagueConfig";
 import { LivePoint, Matchup, SamplePlay, samplePlays, scoreOf } from "./plays";
 import { seededRandom } from "./random";
 import { SampleTeam, recordText, sampleTeams } from "./teams";
@@ -23,15 +23,8 @@ const LEAGUES: LeagueId[] = ["nfl", "cfb", "nhl", "mls", "mlb"];
 const STATES: SampleState[] = ["upcoming", "live", "final", "postponed"];
 const ID_PATTERN = /^9([0-4])([0-3])(\d{5})(\d{2})$/;
 
-export const STATS_PROFILES: Record<LeagueId, string> = {
-  nfl: "football",
-  cfb: "football",
-  nhl: "hockey",
-  mls: "soccer",
-  mlb: "baseball",
-};
-
-// Today's games cover every state a card can be in.
+// Today's games cover every state a card can be in. Leagues with fewer sample
+// teams stop partway down the list.
 export const TODAY_STATES: SampleState[] = [
   "final",
   "final",
@@ -41,6 +34,7 @@ export const TODAY_STATES: SampleState[] = [
   "upcoming",
   "upcoming",
   "upcoming",
+  "postponed",
 ];
 
 interface LiveMoment extends LivePoint {
@@ -156,7 +150,15 @@ export function decodeGameId(id: string): SampleGameKey | null {
     day: Number(match[3]),
     slot: Number(match[4]),
   };
-  return key.slot < gamesPerDay(key.league) ? key : null;
+  // Soccer has no live moments, since its sample league is between seasons.
+  const exists =
+    key.slot < gamesPerDay(key.league) &&
+    (key.state !== "live" || profileOf(key.league) in LIVE_MOMENTS);
+  return exists ? key : null;
+}
+
+function profileOf(league: LeagueId): string {
+  return getLeagueConfigById(league)?.statsProfile ?? "football";
 }
 
 /** Enough games for every sample team to play once. */
@@ -185,7 +187,7 @@ export interface SampleGame extends SampleGameKey {
 
 export function sampleGame(key: SampleGameKey): SampleGame {
   const id = encodeGameId(key);
-  const profile = STATS_PROFILES[key.league];
+  const profile = profileOf(key.league);
   const teams = matchupFor(key);
   const moments = LIVE_MOMENTS[profile];
   const moment =

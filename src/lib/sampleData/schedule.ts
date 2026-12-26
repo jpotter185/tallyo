@@ -1,5 +1,5 @@
 import { CurrentContext, Game } from "@/types/api-contract";
-import { LeagueId } from "@/lib/leagues/leagueConfig";
+import { LeagueId, getLeagueConfigById } from "@/lib/leagues/leagueConfig";
 import { TODAY_STATES, gamesPerDay, sampleGame, toGame } from "./games";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -20,13 +20,17 @@ const GAME_DAYS: Record<LeagueId, number[]> = {
 // Weekly leagues are always in this week of the regular season, which leaves
 // finished weeks before it and scheduled weeks after it.
 const CURRENT_WEEK = 10;
+const PRESEASON = 1;
 const REGULAR_SEASON = 2;
 const POSTSEASON = 3;
-const PRESEASON_WEEKS = 4;
-const REGULAR_SEASON_WEEKS: Record<LeagueId, number> = { nfl: 18, cfb: 15 };
 
 export function isWeeklyLeague(league: LeagueId): boolean {
-  return Object.hasOwn(REGULAR_SEASON_WEEKS, league);
+  return getLeagueConfigById(league)?.contextMode === "season";
+}
+
+function weeksIn(league: LeagueId, seasonType: number): number {
+  const weeks = getLeagueConfigById(league)?.numberOfWeeks;
+  return weeks?.get(String(seasonType)) ?? 0;
 }
 
 export function isSampleLeague(league: LeagueId): boolean {
@@ -75,11 +79,7 @@ const roundToHalfHour = (time: number) =>
 // Today's games (this week's, for weekly leagues): some over, some under way
 // and some still to come, whatever time it is now.
 function currentGames(league: LeagueId, now: Date): Game[] {
-  const states = [...TODAY_STATES];
-  if (league === "mlb") {
-    states.push("postponed");
-  }
-  return states.slice(0, gamesPerDay(league)).map((state, slot) => {
+  return TODAY_STATES.slice(0, gamesPerDay(league)).map((state, slot) => {
     const hoursFromNow = {
       final: isWeeklyLeague(league) ? -48 + slot * 3 : -5 - slot,
       live: -2,
@@ -137,15 +137,16 @@ export function sampleGamesInWeek(
   timeZone: string,
 ): Game[] {
   const current = sampleContext(now, timeZone);
-  // Weeks counted from the first preseason week, to compare across the season.
+  // Weeks counted from the season's first, preseason included.
+  const preseason = weeksIn(league, PRESEASON);
   const position =
     seasonType === POSTSEASON
-      ? PRESEASON_WEEKS + REGULAR_SEASON_WEEKS[league] + week
+      ? preseason + weeksIn(league, REGULAR_SEASON) + week
       : seasonType === REGULAR_SEASON
-        ? PRESEASON_WEEKS + week
+        ? preseason + week
         : week;
   const weeksFromNow =
-    position - (PRESEASON_WEEKS + CURRENT_WEEK) + (year - current.year) * 52;
+    position - (preseason + CURRENT_WEEK) + (year - current.year) * 52;
   if (weeksFromNow === 0) {
     return currentGames(league, now);
   }
