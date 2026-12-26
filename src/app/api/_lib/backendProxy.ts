@@ -1,6 +1,8 @@
 // Shared helper for API routes that proxy the Spring backend. Injects the API
 // key, translates timezone -> userTimeZone, and passes backend errors through
 // untouched (status + body) so the client sees the real ApiError envelope.
+// Vercel previews get sample data here instead of calling the backend.
+import { isSampleDataEnabled } from "@/lib/sampleData/enabled";
 
 interface ProxyOptions {
   /** Query params to forward; null/empty values are dropped. */
@@ -11,6 +13,12 @@ export async function proxyBackend(
   path: string,
   options: ProxyOptions = {},
 ): Promise<Response> {
+  if (isSampleDataEnabled()) {
+    // Loaded on demand, so the live site never runs any of it.
+    const { sampleBackendResponse } = await import("@/lib/sampleData");
+    return sampleBackendResponse(path, options.params);
+  }
+
   const url = new URL(`${process.env.BACKEND_URL}${path}`);
   for (const [key, value] of Object.entries(options.params ?? {})) {
     if (value) {
