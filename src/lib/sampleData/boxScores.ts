@@ -569,6 +569,95 @@ function leadersFor(game: SampleGame, side: Side): StatLeader[] {
   }
 }
 
+// Season leaders, shown until a game starts. Seeded by team, so a team has the
+// same ones on all its upcoming games. Baseball has none in the backend.
+function seasonLeadersFor(game: SampleGame, side: Side): StatLeader[] {
+  const { id: teamId, wins, losses, ties } = game.teams[side];
+  const random = seededRandom(`${game.league}:${teamId}:season`);
+  const played = Math.max(1, wins + losses + (ties ?? 0));
+  const total = (min: number, max: number) => random.int(min, max) * played;
+  switch (game.profile) {
+    case "hockey": {
+      const goals = Math.round(played * (0.35 + random.next() * 0.35));
+      const assists = Math.round(played * (0.5 + random.next() * 0.5));
+      // One star leads the team in all three.
+      const star = random.pick(HOCKEY_SKATERS);
+      return [
+        leader("goals", "Goals", teamId, star, goals),
+        leader("assists", "Assists", teamId, star, assists),
+        leader("points", "Points", teamId, star, goals + assists),
+      ];
+    }
+    case "soccer": {
+      const goals = random.int(6, 21);
+      return [
+        leader(
+          "goals",
+          "Goals",
+          teamId,
+          random.pick(SOCCER_ATTACKERS),
+          goals,
+          `Matches: ${played}, Goals: ${goals}`,
+        ),
+        leader(
+          "assists",
+          "Assists",
+          teamId,
+          random.pick(SOCCER_ATTACKERS),
+          random.int(4, 14),
+        ),
+      ];
+    }
+    case "baseball":
+      return [];
+    default: {
+      const passing = total(190, 285);
+      const rushing = total(48, 96);
+      const receiving = total(52, 94);
+      return [
+        leader(
+          "passingYards",
+          "Passing Yards",
+          teamId,
+          FOOTBALL.quarterback,
+          passing,
+          `${passing} YDS, ${Math.round(passing / 135)} TD, ${random.int(3, 12)} INT`,
+        ),
+        leader(
+          "rushingYards",
+          "Rushing Yards",
+          teamId,
+          FOOTBALL.backs[0],
+          rushing,
+          `${Math.round(rushing / 4.4)} CAR, ${rushing} YDS, ${random.int(3, 13)} TD`,
+        ),
+        leader(
+          "receivingYards",
+          "Receiving Yards",
+          teamId,
+          FOOTBALL.receivers[0],
+          receiving,
+          `${Math.round(receiving / 12.5)} REC, ${receiving} YDS, ${random.int(3, 11)} TD`,
+        ),
+        leader(
+          "sacks",
+          "Sacks",
+          teamId,
+          FOOTBALL.defenders[1],
+          random.int(5, 15),
+        ),
+        leader(
+          "totalTackles",
+          "Tackles",
+          teamId,
+          FOOTBALL.defenders[0],
+          total(6, 9),
+        ),
+      ];
+    }
+  }
+}
+
 function playersFor(game: SampleGame, side: Side): PlayerStatGroup[] {
   if (game.profile === "baseball") {
     return baseballPlayers(game, side);
@@ -583,6 +672,7 @@ export function sampleGameDetails(game: SampleGame): GameDetails {
     return {
       gameId: game.id,
       leaders: [],
+      seasonLeaders: SIDES.flatMap((side) => seasonLeadersFor(game, side)),
       scoringPlays: [],
       players: showLineup
         ? SIDES.flatMap((side) => baseballLineup(game, side))
@@ -594,6 +684,7 @@ export function sampleGameDetails(game: SampleGame): GameDetails {
   return {
     gameId: game.id,
     leaders: SIDES.flatMap((side) => leadersFor(game, side)),
+    seasonLeaders: [],
     scoringPlays: game.plays.map((play, index) => {
       score[play.side] += play.points;
       const team = game.teams[play.side];

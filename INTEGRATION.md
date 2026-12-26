@@ -36,7 +36,7 @@ contract.
 |---|---|---|
 | `GET /api/games` | `GET /api/v1/games` | Forwards `league`, `year`, `seasonType`, `week`, `date`; unwraps `PageResponse` to `content` |
 | `GET /api/games/current` | `GET /api/v1/games/current` | Backend resolves "current" year/seasonType/week/date via `CalendarService` |
-| `GET /api/games/{id}/details` | `GET /api/v1/games/{gameId}/details` | Stat leaders + scoring plays, persisted from ESPN summary ingestion |
+| `GET /api/games/{id}/details` | `GET /api/v1/games/{gameId}/details` | Stat leaders + scoring plays, persisted from ESPN summary ingestion; `seasonLeaders` until the game starts |
 | `GET /api/context` | `GET /api/v1/games/context` or `/api/v1/games/dates` | `mode=season` → `/context`; `mode=date` → `/dates` |
 | `GET /api/leagues` | `GET /api/v1/leagues` | `LeagueMetadata[]` derived from the backend `League` enum |
 | `GET /api/standings` | `GET /api/v1/standings` | Standings groups mapped from ESPN by the backend (cache-only, 30-min evict) |
@@ -138,7 +138,12 @@ A single `ApiError` envelope is shared end to end:
   only saves games that are new or still awaiting play — merging a
   schedule-only game over an ingested one would orphan-delete its
   stats/leaders/scoring plays, so live and finished games are never touched by
-  this path. No manual season seeding needed.
+  this path. No manual season seeding needed. It ends by storing each team's
+  season leaders (`team_season_leaders`) from the ESPN summary of the team's
+  next game within five weeks.
+- **Leaders on a card:** `leaders` are the game's own and stay empty until it
+  starts; `seasonLeaders` are filled only until then. The card picks one by the
+  game's status and titles it "Player Stats" or "Season Leaders".
 - **Standings:** fetched from ESPN on demand per league with fallback URL
   chains (`espn.standings.urls` in `application.yml`), cached in-memory,
   evicted every 30 minutes. Never persisted.

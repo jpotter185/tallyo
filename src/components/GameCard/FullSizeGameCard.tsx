@@ -189,12 +189,14 @@ const FullSizeGameCard: React.FC<GameProps> = ({
       )}
       {leaders.size > 0 && (
         <CollapsableSection
-          title={`Player Stats`}
+          title={
+            isScheduledGame(game.gameStatus) ? "Season Leaders" : "Player Stats"
+          }
           isOpen={isStatsOpen}
           onToggle={toggleStats}
         />
       )}
-      {isStatsOpen && (
+      {leaders.size > 0 && isStatsOpen && (
         <div className="border rounded overflow-hidden divide-y">
           <div className="grid grid-cols-3 text-center divide-x font-semibold">
             <div>{left.team.abbreviation}</div>

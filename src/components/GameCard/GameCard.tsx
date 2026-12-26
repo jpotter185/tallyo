@@ -4,7 +4,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import { fetcher } from "@/lib/api/fetcher";
 import { gameDetailsUrl } from "@/lib/api/client";
-import { shouldPollGameStats } from "@/lib/gameStatus";
+import { isScheduledGame, shouldPollGameStats } from "@/lib/gameStatus";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 import { Game, GameDetails, StatLeader } from "@/types/api-contract";
 import FullsizeGameCard from "./FullSizeGameCard";
@@ -36,8 +36,14 @@ const GameCard: React.FC<GameProps> = ({
       : undefined,
   );
 
+  // Until a game starts, the leaders are each team's for the season. The
+  // details can be older than the game's status, so pick by status and never
+  // fall back from one to the other.
+  const currentLeaders = isScheduledGame(game.gameStatus)
+    ? details?.seasonLeaders
+    : details?.leaders;
   const leaders = new Map<string, StatLeader>(
-    (details?.leaders ?? []).map((leader) => [
+    (currentLeaders ?? []).map((leader) => [
       `${leader.name}-${leader.teamId}`,
       leader,
     ]),
