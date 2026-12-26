@@ -152,6 +152,12 @@ frontend interval (10s).
 ## Deployment topology
 
 - **Frontend:** Vercel, `https://tallyo.us`.
+- **Vercel previews:** no backend. When Vercel's own `VERCEL_ENV` is `preview`,
+  `backendProxy.ts` answers from `src/lib/sampleData/` instead, with dates
+  relative to today, and `layout.tsx` shows a banner saying so. Anything else,
+  including a missing value, calls the backend. This needs "Enable access to
+  System Environment Variables" to be ticked in the Vercel project. To see it
+  locally, run `VERCEL_ENV=preview npm run dev`.
 - **Backend:** push to `main` triggers a GitHub Action that SSHes into the prod
   host (via `cloudflared`) and runs `./deploy.sh` (rebuild jar + recreate the
   docker-compose stack: `app` + `postgres:15` + `dozzle`). Hibernate runs

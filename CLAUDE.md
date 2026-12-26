@@ -14,6 +14,7 @@ Next.js UI for tallyo.us, deployed on Vercel. It has no database or backend logi
 - Per-league behavior goes in `src/lib/leagues/leagueConfig.ts`, not in `if (league === "nfl")` branches. The dynamic `[league]` route picks up any league that's in the config.
 - Use the helpers in `src/lib/gameStatus.ts` for scheduled, live and final checks instead of comparing `gameStatus` strings.
 - Any endpoint whose result depends on date boundaries takes the browser's `timezone` and forwards it to the backend as `userTimeZone`.
+- Vercel previews show sample data (`src/lib/sampleData/`) instead of calling the backend, and only when `VERCEL_ENV` is exactly `preview`. The live site must show an error rather than sample scores, so don't fall back to it when a backend call fails. When a route starts calling a new backend path, add a sample response for it, or previews get a 404 there. CI checks both with `npm run check:sample-data`, which needs `npm run build` first.
 - A new league also needs backend support, and if a request or response shape changes, an `openapi.yaml` update in the backend followed by `npm run gen:api-types` here.
 
 ## Dependencies
