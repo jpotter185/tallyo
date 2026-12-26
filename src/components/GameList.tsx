@@ -1,10 +1,12 @@
-import { Game } from "@/types/api-contract";
-import { groupGames } from "@/lib/gameGroups";
+import { GameGroup } from "@/lib/gameGroups";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 import GameCard from "./GameCard/GameCard";
 
 interface GameListProps {
-  games: Game[];
+  groups: GameGroup[];
+  showTitles: boolean;
+  // Puts the day on games to come too, for groups whose title doesn't say it.
+  showDay?: boolean;
   error?: Error;
   isLoading: boolean;
   openGames: Record<string, boolean>;
@@ -13,18 +15,15 @@ interface GameListProps {
 }
 
 const GameList: React.FC<GameListProps> = ({
-  games,
+  groups,
+  showTitles,
+  showDay = false,
   error,
   isLoading,
   openGames,
   toggleOpenGame,
   league,
 }) => {
-  const groups = groupGames(games);
-  // The day picker already says which day it is, so a league that goes by day
-  // needs headings only to split live games from the rest.
-  const showTitles = league.contextMode === "season" || groups.length > 1;
-
   return (
     <div>
       {isLoading && (
@@ -34,12 +33,12 @@ const GameList: React.FC<GameListProps> = ({
       )}
       {error && (
         <div role="alert" className="py-1">
-          {games.length > 0
+          {groups.length > 0
             ? "Couldn't update these games, so the scores may be old."
             : "Couldn't load games."}
         </div>
       )}
-      {!isLoading && !error && games.length === 0 && (
+      {!isLoading && !error && groups.length === 0 && (
         <div>No games match filter</div>
       )}
       {/* One flat grid, so a card that changes group when its game starts or
@@ -61,6 +60,7 @@ const GameList: React.FC<GameListProps> = ({
               isOpen={!!openGames[game.id]}
               toggleOpenGame={() => toggleOpenGame(game.id)}
               league={league}
+              showDay={showDay}
             />
           )),
         ])}

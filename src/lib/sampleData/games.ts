@@ -5,7 +5,9 @@ import { seededRandom } from "./random";
 import { SampleTeam, recordText, sampleTeams } from "./teams";
 import { teamStats } from "./boxScores";
 
-type SampleState = "upcoming" | "live" | "final" | "postponed";
+// "undecided" is a game still to come whose teams aren't known yet.
+export type SampleState =
+  "upcoming" | "live" | "final" | "postponed" | "undecided";
 
 /**
  * Everything that identifies a sample game. It's packed into the game's id, so
@@ -20,12 +22,18 @@ export interface SampleGameKey {
 }
 
 const LEAGUES: LeagueId[] = ["nfl", "cfb", "nhl", "mls", "mlb"];
-const STATES: SampleState[] = ["upcoming", "live", "final", "postponed"];
-const ID_PATTERN = /^9([0-4])([0-3])(\d{5})(\d{2})$/;
+const STATES: SampleState[] = [
+  "upcoming",
+  "live",
+  "final",
+  "postponed",
+  "undecided",
+];
+const ID_PATTERN = /^9([0-4])([0-4])(\d{5})(\d{2})$/;
 
 // Today's games cover every state a card can be in. Leagues with fewer sample
 // teams stop partway down the list.
-export const TODAY_STATES: SampleState[] = [
+export const TODAY_STATES: Exclude<SampleState, "undecided">[] = [
   "final",
   "final",
   "live",
@@ -240,6 +248,19 @@ function collegeRanking(
   return index < 9 ? String(index + 1) : undefined;
 }
 
+// What the backend has for a playoff game before its teams have qualified.
+function undecidedTeam(league: LeagueId): Team {
+  return {
+    teamKey: { teamId: -1, league },
+    id: "-1",
+    name: "TBD",
+    abbreviation: "TBD",
+    logo: "",
+    location: "TBD",
+    score: "0",
+  };
+}
+
 function finalPeriodText({ profile, plays }: SampleGame): string {
   const lastPeriod = plays[plays.length - 1]?.period ?? 0;
   if (profile === "soccer") {
@@ -321,12 +342,41 @@ function spreadText({ id, profile, teams }: SampleGame): string {
     : `${favorite} -${random.int(11, 24) * 10}`;
 }
 
+const toIsoTime = (time: Date) => time.toISOString().replace(/\.\d+Z$/, "Z");
+
+function undecidedGame(
+  { id, league, slot }: SampleGame,
+  start: Date,
+  headline?: string,
+): Game {
+  const isoDate = toIsoTime(start);
+  return {
+    id,
+    league: league as Game["league"],
+    homeTeam: undecidedTeam(league),
+    awayTeam: undecidedTeam(league),
+    stadiumName: "Championship Stadium",
+    isoDate,
+    date: isoDate,
+    homeScore: "0",
+    awayScore: "0",
+    channel: CHANNELS[slot % CHANNELS.length],
+    headline,
+    gameStatus: "STATUS_SCHEDULED",
+    finalGame: false,
+    final: false,
+  };
+}
+
 export function toGame(game: SampleGame, start: Date, headline?: string): Game {
+  if (game.state === "undecided") {
+    return undecidedGame(game, start, headline);
+  }
   const { league, teams, state } = game;
   const { status, shortPeriod } = statusOf(game);
   const { home, away } = scoreOf(game.plays);
   const isFinal = state === "final";
-  const isoDate = start.toISOString().replace(/\.\d+Z$/, "Z");
+  const isoDate = toIsoTime(start);
   const winner =
     !isFinal || home === away
       ? undefined

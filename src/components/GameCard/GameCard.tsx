@@ -21,6 +21,8 @@ interface GameProps {
   isOpen: boolean;
   toggleOpenGame: () => void;
   league: LeagueRuntimeConfig;
+  // Puts the day on a closed card even before the game is over.
+  showDay?: boolean;
 }
 
 const GameCard: React.FC<GameProps> = ({
@@ -28,6 +30,7 @@ const GameCard: React.FC<GameProps> = ({
   isOpen,
   toggleOpenGame,
   league,
+  showDay = false,
 }) => {
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isScoringPlaysOpen, setIsScoringPlaysOpen] = useState(false);
@@ -90,7 +93,11 @@ const GameCard: React.FC<GameProps> = ({
             <ChevronUp className="mx-auto h-5 w-5" aria-hidden="true" />
           </>
         ) : (
-          <CompactGameCard game={game} teamOrder={league.teamOrder} />
+          <CompactGameCard
+            game={game}
+            teamOrder={league.teamOrder}
+            showDay={showDay}
+          />
         )}
       </button>
       {isOpen && (
