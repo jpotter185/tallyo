@@ -232,8 +232,7 @@ function toTeam(
   };
 }
 
-// The nine best sample teams get a ranking, so ranked and unranked cards both
-// show.
+// The best sample teams get a ranking, so ranked and unranked cards both show.
 function collegeRanking(
   league: LeagueId,
   team: SampleTeam,
@@ -245,7 +244,7 @@ function collegeRanking(
     (a, b) => a.losses - b.losses || b.wins - a.wins,
   );
   const index = ranked.findIndex(({ id }) => id === team.id);
-  return index < 9 ? String(index + 1) : undefined;
+  return index < 12 ? String(index + 1) : undefined;
 }
 
 // What the backend has for a playoff game before its teams have qualified.

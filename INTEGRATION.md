@@ -88,8 +88,8 @@ that flow backend → frontend at runtime:
   `supportsOdds`, `supportsLiveDetails`) plus the ESPN path segment.
 - `GET /api/v1/leagues` serializes the enum to `LeagueMetadata[]`; the frontend
   merges it with local `UI_PRESETS` (season-type labels, week counts, year
-  options, college football's by-day postseason and its playoff rounds —
-  nfl/cfb only) and `DEFAULT_LEAGUE_METADATA` fallbacks in
+  options, college football's by-day postseason, playoff rounds and conference
+  names — nfl/cfb only) and `DEFAULT_LEAGUE_METADATA` fallbacks in
   `src/lib/leagues/leagueConfig.ts`.
 - The backend flags are **authoritative** — the old client-side force-enable of
   NHL/MLS standings is gone; those leagues now report `supportsStandings=true`

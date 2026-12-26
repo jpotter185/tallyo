@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from "react";
 import useSWR from "swr";
 import { fetcher } from "@/lib/api/fetcher";
 import { contextUrl, currentGamesUrl } from "@/lib/api/client";
@@ -12,26 +11,14 @@ import {
   parseLeagueIdList,
   parseLeagueOrderPrefs,
 } from "@/lib/leagues/leagueOrder";
-import {
-  readLocalStore,
-  subscribeToLocalStore,
-  writeLocalStore,
-} from "@/lib/storage/localStore";
+import { writeLocalStore } from "@/lib/storage/localStore";
 import { Game } from "@/types/api-contract";
+import { useLocalStoreValue } from "./useLocalStoreValue";
 
 const PREFS_KEY = "tallyo.leagueOrder";
 // The last in-season result, so a return visit shows the right order before
 // the fresh check comes back.
 const IN_SEASON_CACHE_KEY = "tallyo.inSeasonLeagues";
-
-function useLocalStoreValue(key: string): string | null {
-  return useSyncExternalStore(
-    subscribeToLocalStore,
-    () => readLocalStore(key),
-    // The server has no storage, so the first render matches the default order.
-    () => null,
-  );
-}
 
 async function isLeagueInSeason(
   league: LeagueRuntimeConfig,

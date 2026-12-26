@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  ALL_GAMES,
+  TOP_25,
+  filterGames,
+  listConferences,
+  listFilterOptions,
+} from "@/lib/gameFilter";
+import { getLeagueConfigById } from "@/lib/leagues/leagueConfig";
+import { sampleGamesInWeek } from "@/lib/sampleData/schedule";
+import { sampleStandings } from "@/lib/sampleData/standings";
+import { Game, StandingsGroup, Team } from "@/types/api-contract";
+
+const labels = getLeagueConfigById("cfb")!.conferenceLabels!;
+const BIG_TEN = "conference:Big Ten Conference";
+
+const team = (teamId: number, ranking?: string): Team => ({
+  teamKey: { teamId, league: "cfb" },
+  id: String(teamId),
+  name: "",
+  abbreviation: "",
+  logo: "",
+  location: "",
+  ranking,
+});
+
+const game = (id: string, awayTeam: Team, homeTeam: Team): Game => ({
+  id,
+  league: "cfb",
+  awayTeam,
+  homeTeam,
+  isoDate: "2026-11-14T17:00:00Z",
+  date: "2026-11-14T17:00:00Z",
+});
+
+const group = (groupName: string, ...ids: number[]): StandingsGroup => ({
+  groupName,
+  teams: ids.map((id) => ({
+    id: String(id),
+    name: "",
+    abbreviation: "",
+    logo: "",
+    location: "",
+    stats: {},
+  })),
+});
+
+const standings = [
+  group("American Conference", 2636),
+  group("Big Ten Conference", 194, 130),
+  group("Southeastern Conference", 61, 333),
+];
+const conferences = listConferences(standings, labels);
+const games = [
+  game("ranked-away", team(61, "1"), team(2636)),
+  game("ranked-home", team(130), team(194, "14")),
+  game("unranked", team(130), team(2636)),
+];
+const ids = (filter: string) =>
+  filterGames(games, filter, conferences).map(({ id }) => id);
+
+test("top 25 keeps a game when either team is ranked", () => {
+  assert.deepEqual(ids(TOP_25), ["ranked-away", "ranked-home"]);
+});
+
+test("a conference keeps its teams' games against any opponent", () => {
+  assert.deepEqual(ids(BIG_TEN), ["ranked-home", "unranked"]);
+});
+
+test("all games, or a conference that's gone, keeps every game", () => {
+  assert.equal(ids(ALL_GAMES).length, 3);
+  assert.equal(ids("conference:Big East Conference").length, 3);
+});
+
+test("the menu has short names, with the biggest conferences first", () => {
+  assert.deepEqual(
+    listFilterOptions(games, conferences).map(({ label }) => label),
+    ["All games", "Top 25", "Big Ten", "SEC", "American"],
+  );
+  assert.deepEqual(
+    listConferences(
+      [group("Western Athletic Conference"), group("Big Sky Conference")],
+      labels,
+    ).map(({ label }) => label),
+    ["Big Sky", "Western Athletic"],
+  );
+});
+
+test("top 25 isn't offered for a week without rankings", () => {
+  const values = (list: Game[]) =>
+    listFilterOptions(list, conferences).map(({ value }) => value);
+  assert.ok(!values([game("old", team(1), team(2))]).includes(TOP_25));
+  assert.ok(values([]).includes(TOP_25));
+});
+
+test("only college football has the filter", () => {
+  for (const league of ["nfl", "nhl", "mls", "mlb"]) {
+    assert.equal(getLeagueConfigById(league)!.conferenceLabels, undefined);
+  }
+});
+
+test("a preview Saturday has games for every filter, and leaves some out", () => {
+  const week = sampleGamesInWeek(
+    "cfb",
+    { year: 2026, seasonType: 2, week: 12 },
+    new Date("2026-12-26T17:00:00Z"),
+    "America/New_York",
+  );
+  const sampled = listConferences(sampleStandings("cfb"), labels);
+  const options = listFilterOptions(week, sampled);
+  assert.ok(options.length > 8);
+  for (const { value, label } of options.slice(1)) {
+    const count = filterGames(week, value, sampled).length;
+    assert.ok(count > 0 && count < week.length, `${label}: ${count}`);
+  }
+});

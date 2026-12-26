@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Team } from "@/types/api-contract";
+import RankedName from "./RankedName";
 
 interface TeamCardProps {
   team: Team;
@@ -37,7 +38,7 @@ const CompactTeamCard: React.FC<TeamCardProps> = ({
       )}
       <div className="flex items-center gap-1">
         <div>
-          {team.ranking ? team.ranking + team.abbreviation : team.abbreviation}
+          <RankedName team={team} />
         </div>
         {possessionTeamId === teamId && (
           <svg

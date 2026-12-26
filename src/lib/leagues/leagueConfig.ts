@@ -44,6 +44,9 @@ export interface LeagueRuntimeConfig {
   seasonTypesByDay: Set<string>;
   // First round first. Empty when the whole postseason is the playoff.
   playoffRounds: PlayoffRound[];
+  // Set for leagues whose games can be filtered by conference and Top 25: short
+  // names for the standings' conferences, with the ones to list first.
+  conferenceLabels?: Map<string, string>;
   statsToDisplay: Map<string, string>;
   standingsLayout: StandingsLayout;
   showTimeouts: boolean;
@@ -166,6 +169,7 @@ interface LeaguePreset {
   yearOptions: string[];
   seasonTypesByDay?: Set<string>;
   playoffRounds?: PlayoffRound[];
+  conferenceLabels?: Map<string, string>;
 }
 
 // Season/week/year selector options are a UI presentation concern layered on
@@ -203,6 +207,19 @@ const UI_PRESETS: Record<string, LeaguePreset> = {
       collegePlayoffRound("Semifinals", "Semifinal"),
       collegePlayoffRound("National championship", "National Championship"),
     ],
+    conferenceLabels: new Map<string, string>([
+      ["Big Ten Conference", "Big Ten"],
+      ["Southeastern Conference", "SEC"],
+      ["Atlantic Coast Conference", "ACC"],
+      ["Big 12 Conference", "Big 12"],
+      ["American Conference", "American"],
+      ["Conference USA", "Conference USA"],
+      ["Mid-American Conference", "MAC"],
+      ["Mountain West Conference", "Mountain West"],
+      ["Pac-12 Conference", "Pac-12"],
+      ["Sun Belt Conference", "Sun Belt"],
+      ["FBS Independents", "Independents"],
+    ]),
   },
 };
 
@@ -316,6 +333,7 @@ export function buildLeagueConfigs(
       yearOptions: preset.yearOptions,
       seasonTypesByDay: preset.seasonTypesByDay ?? new Set<string>(),
       playoffRounds: preset.playoffRounds ?? [],
+      conferenceLabels: preset.conferenceLabels,
       statsToDisplay: getStatsMapForProfile(league.statsProfile),
       standingsLayout: STANDINGS_LAYOUTS[league.id] ?? "default",
       showTimeouts: league.statsProfile === "football",

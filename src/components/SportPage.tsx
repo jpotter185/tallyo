@@ -11,7 +11,9 @@ import SegmentedControl from "@/components/SegmentedControl";
 import BowlPicker from "@/components/BowlPicker";
 import WeekPicker from "@/components/WeekPicker";
 import { fetcher } from "@/lib/api/fetcher";
+import GameFilterMenu from "@/components/GameFilterMenu";
 import { useBowlSeason } from "@/components/hooks/useBowlSeason";
+import { useGameFilter } from "@/components/hooks/useGameFilter";
 import { getClosestIsoDate, isToday, parseLocalIsoDate } from "@/lib/gameDays";
 import { groupGames } from "@/lib/gameGroups";
 import { gamesRefreshInterval } from "@/lib/gameStatus";
@@ -202,6 +204,14 @@ export default function SportPage({ league }: SportPageProps) {
   );
   const closestDate = dates.size > 0 ? getClosestIsoDate(dateOptions) : "";
 
+  const filter = useGameFilter(
+    league,
+    config,
+    games,
+    standings,
+    !!standingsError,
+  );
+  const applyFilter = filter?.apply ?? ((all: Game[]) => all);
   const isBowlSeason =
     !!pickedWeek && !!config?.seasonTypesByDay.has(pickedWeek.seasonType);
   const bowls = useBowlSeason(
@@ -210,12 +220,13 @@ export default function SportPage({ league }: SportPageProps) {
     isBowlSeason && loadedGames?.url === currentGamesUrl ? games : [],
     config?.playoffRounds ?? [],
     !!pickedWeek && !!currentWeek && isSameWeek(pickedWeek, currentWeek),
+    applyFilter,
   );
   // Going from the bowls to a week, all of the bowls would show until it loads.
   const isStillBowls = !!loadedGames && loadedGames.url === bowls.url;
   const groups = isBowlSeason
     ? bowls.groups
-    : groupGames(isStillBowls ? [] : games);
+    : groupGames(applyFilter(isStillBowls ? [] : games));
   // A day picker already says which day it is, so games picked by day need
   // headings only to split live games from the rest.
   const isPickedByDay =
@@ -266,12 +277,15 @@ export default function SportPage({ league }: SportPageProps) {
                   onChange={setSelectedDate}
                 />
               )}
+              {filter && (!isBowlSeason || bowls.view === "all") && (
+                <GameFilterMenu filter={filter} />
+              )}
               <GameList
                 groups={groups}
                 showTitles={!isPickedByDay || groups.length > 1}
                 showDay={isBowlSeason && bowls.view === "playoff"}
                 error={gamesError}
-                isLoading={isGamesLoading}
+                isLoading={isGamesLoading || !!filter?.isLoading}
                 openGames={openGames}
                 toggleOpenGame={toggleGame}
                 league={config}

@@ -28,6 +28,8 @@ export function useBowlSeason(
   games: Game[],
   rounds: PlayoffRound[],
   isCurrent: boolean,
+  // Narrows the list of all games. A day has few enough to show them all.
+  filterAll: (games: Game[]) => Game[],
 ): BowlSeason {
   const [pickedView, setView] = useState<BowlView>("day");
   const [picked, setPicked] = useState({ url: "", day: "" });
@@ -52,7 +54,7 @@ export function useBowlSeason(
   const groups = {
     day: () => groupGames(games.filter((g) => gameDayOf(g) === picked.day)),
     playoff: () => playoffGroups,
-    all: () => groupGames(games),
+    all: () => groupGames(filterAll(games)),
   }[view]();
 
   return {

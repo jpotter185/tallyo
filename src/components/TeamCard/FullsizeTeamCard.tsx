@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Team } from "@/types/api-contract";
 import { shouldShowLiveGameDetails } from "@/lib/gameStatus";
+import RankedName from "./RankedName";
 
 interface TeamCardProps {
   team: Team;
@@ -47,9 +48,7 @@ const FullsizeTeamCard: React.FC<TeamCardProps> = ({
         {team.logo && <Image src={team.logo} alt="" width={24} height={24} />}
 
         <div className="text-nowrap">
-          {team.ranking
-            ? `${team.ranking}${team.abbreviation}`
-            : team.abbreviation}
+          <RankedName team={team} />
         </div>
 
         <div className="text-sm">{record}</div>
