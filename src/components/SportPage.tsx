@@ -8,6 +8,7 @@ import League from "@/components/League";
 import Standings from "@/components/Standings";
 import { useLeagueState } from "@/components/hooks/useLeagueState";
 import { fetcher } from "@/lib/api/fetcher";
+import { gamesRefreshInterval } from "@/lib/gameStatus";
 import {
   contextUrl,
   gamesUrl,
@@ -177,6 +178,7 @@ export default function SportPage({ league }: SportPageProps) {
     fetcher,
     {
       keepPreviousData: true,
+      refreshInterval: gamesRefreshInterval,
     },
   );
   const { data: standings, isLoading: isStandingsLoading } = useSWR<

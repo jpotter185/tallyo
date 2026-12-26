@@ -63,53 +63,59 @@ const League: React.FC<LeagueProps> = ({
       {isOpen && (
         <div>
           <div className="px-3">
-            {customSelectorMap != undefined &&
-              customSelectorMap.size > 0 &&
-              customSelectorValue != undefined &&
-              setCustomSelectorValue != undefined && (
+            <div className="flex flex-wrap gap-2 pb-2">
+              {customSelectorMap != undefined &&
+                customSelectorMap.size > 0 &&
+                customSelectorValue != undefined &&
+                setCustomSelectorValue != undefined && (
+                  <Selector
+                    label="Date"
+                    currentValue={
+                      [...customSelectorMap.entries()].find(
+                        ([, iso]) => iso === customSelectorValue,
+                      )?.[0] || ""
+                    }
+                    data={Array.from(customSelectorMap.keys())}
+                    setCurrentValue={(prettyDate) =>
+                      setCustomSelectorValue(
+                        customSelectorMap.get(prettyDate) || "",
+                      )
+                    }
+                  />
+                )}
+              {showYearSelector && yearOptions.length > 0 && (
                 <Selector
-                  currentValue={
-                    [...customSelectorMap.entries()].find(
-                      ([, iso]) => iso === customSelectorValue,
-                    )?.[0] || ""
-                  }
-                  data={Array.from(customSelectorMap.keys())}
-                  setCurrentValue={(prettyDate) =>
-                    setCustomSelectorValue(
-                      customSelectorMap.get(prettyDate) || "",
-                    )
-                  }
-                />
-              )}
-            {showYearSelector && yearOptions.length > 0 && (
-              <Selector
-                currentValue={year}
-                data={yearOptions}
-                setCurrentValue={(value: string) => setYear(value)}
-              ></Selector>
-            )}
-            {seasonTypes.size > 0 && (
-              <Selector
-                currentValue={seasonType}
-                data={Array.from(seasonTypes.keys())}
-                setCurrentValue={(value: string) => setSeasonType(value)}
-                displayMap={seasonTypes}
-              ></Selector>
-            )}
-
-            {numberOfWeeks &&
-              numberOfWeeks.size > 0 &&
-              numberOfWeeks.get(seasonType) !== undefined && (
-                <Selector
-                  currentValue={week}
-                  data={Array.from(
-                    { length: numberOfWeeks.get(seasonType) || 18 },
-                    (_, i) => String(i + 1),
-                  )}
-                  setCurrentValue={setWeek}
-                  displayString="Week"
+                  label="Season"
+                  currentValue={year}
+                  data={yearOptions}
+                  setCurrentValue={(value: string) => setYear(value)}
                 ></Selector>
               )}
+              {seasonTypes.size > 0 && (
+                <Selector
+                  label="Part of the season"
+                  currentValue={seasonType}
+                  data={Array.from(seasonTypes.keys())}
+                  setCurrentValue={(value: string) => setSeasonType(value)}
+                  displayMap={seasonTypes}
+                ></Selector>
+              )}
+
+              {numberOfWeeks &&
+                numberOfWeeks.size > 0 &&
+                numberOfWeeks.get(seasonType) !== undefined && (
+                  <Selector
+                    label="Week"
+                    currentValue={week}
+                    data={Array.from(
+                      { length: numberOfWeeks.get(seasonType) || 18 },
+                      (_, i) => String(i + 1),
+                    )}
+                    setCurrentValue={setWeek}
+                    displayString="Week"
+                  ></Selector>
+                )}
+            </div>
 
             {isLoading && (
               <div className="text-sm text-gray-600 dark:text-gray-300 py-1">

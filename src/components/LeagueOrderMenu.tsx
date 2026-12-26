@@ -118,31 +118,31 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
     });
   };
 
-  // Arrows are 40px square so they're easy to tap on a phone. aria-disabled
+  // Arrows are 44px square so they're easy to tap on a phone. aria-disabled
   // instead of disabled keeps an arrow focusable when it reaches the end.
   const arrowClass =
-    "flex h-10 w-10 items-center justify-center rounded-md border border-gray-300 dark:border-gray-500 touch-manipulation hover:bg-sky-100 dark:hover:bg-neutral-700 aria-disabled:opacity-30 aria-disabled:hover:bg-transparent aria-disabled:cursor-default";
+    "flex h-11 w-11 items-center justify-center rounded-md border border-gray-300 dark:border-gray-500 touch-manipulation hover:bg-sky-100 dark:hover:bg-neutral-700 aria-disabled:opacity-30 aria-disabled:hover:bg-transparent aria-disabled:cursor-default";
 
   return (
-    // Below the sm breakpoint the wrapper isn't positioned, so the panel
-    // spans the header (which is) instead of hanging off the screen edge.
-    <div ref={containerRef} className="inline-block sm:relative">
+    // The wrapper isn't positioned, so the panel lines up with the header
+    // (which is) instead of hanging off the screen edge.
+    <div ref={containerRef}>
       <button
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        className="p-1 inline-flex items-center gap-1 rounded-md font-medium touch-manipulation transition-colors duration-200 hover:text-white"
+        className="min-h-11 min-w-11 px-2 inline-flex items-center justify-center gap-1 rounded-md font-medium touch-manipulation transition-colors duration-200 hover:text-white"
       >
         <ArrowUpDown className="w-4 h-4" aria-hidden="true" />
-        <span>Reorder</span>
+        <span className="sr-only sm:not-sr-only">Reorder</span>
       </button>
       {isOpen && (
         <div
           role="dialog"
           aria-label="League order"
-          className="absolute left-1 right-1 sm:left-0 sm:right-auto sm:w-72 z-20 mt-1 p-3 space-y-3 rounded-md border border-gray-300 dark:border-gray-500 bg-sky-50 dark:bg-neutral-800 text-gray-900 dark:text-white shadow-lg"
+          className="absolute left-1 right-1 sm:left-auto sm:w-72 z-40 mt-1 p-3 space-y-3 rounded-md border border-gray-300 dark:border-gray-500 bg-sky-50 dark:bg-neutral-800 text-gray-900 dark:text-white shadow-lg"
         >
           <div className="font-bold">League order</div>
           {groups.map((group) => {
@@ -189,7 +189,7 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
               </div>
             );
           })}
-          <label className="flex items-center gap-2 text-sm min-h-10 touch-manipulation">
+          <label className="flex items-center gap-2 text-sm min-h-11 touch-manipulation">
             <input
               type="checkbox"
               className="h-5 w-5"
@@ -210,7 +210,7 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
             type="button"
             onClick={resetPrefs}
             disabled={!hasSavedPrefs}
-            className="min-h-10 text-sm underline touch-manipulation disabled:no-underline disabled:opacity-40"
+            className="min-h-11 text-sm underline touch-manipulation disabled:no-underline disabled:opacity-40"
           >
             Reset to default
           </button>

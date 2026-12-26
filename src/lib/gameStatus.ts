@@ -58,6 +58,25 @@ function isRecentlyStartedGame(isoDate?: string): boolean {
   );
 }
 
+const LIVE_REFRESH_MS = 10 * 1000;
+const MAX_REFRESH_WAIT_MS = 60 * 60 * 1000;
+
+// How long to wait before fetching a list of games again: 10 seconds while one
+// is live, until the next kickoff (an hour at most) when one is still to come,
+// and 0, which SWR reads as never, once there's nothing left to wait for.
+// Games that haven't loaded yet count as live: SWR stops asking after a 0.
+export function gamesRefreshInterval(games?: Game[]): number {
+  if (!games || games.some(isLiveDashboardGame)) {
+    return LIVE_REFRESH_MS;
+  }
+  const now = Date.now();
+  const waits = games
+    .filter((game) => isScheduledGame(game.gameStatus))
+    .map((game) => new Date(game.isoDate).getTime() - now)
+    .filter((wait) => wait > 0);
+  return waits.length > 0 ? Math.min(...waits, MAX_REFRESH_WAIT_MS) : 0;
+}
+
 export function isLiveDashboardGame(game: Game): boolean {
   if (
     isFinalGame(game.gameStatus) ||

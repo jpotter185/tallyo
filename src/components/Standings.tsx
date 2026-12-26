@@ -610,7 +610,7 @@ const Standings: React.FC<StandingsProps> = ({
                           {profile.columns.map((col) => (
                             <div
                               key={col.id}
-                              className={`p-1 ${
+                              className={`p-1 flex items-center ${
                                 col.sticky
                                   ? "sticky left-0 z-20 bg-sky-50 dark:bg-neutral-800"
                                   : ""
@@ -620,7 +620,7 @@ const Standings: React.FC<StandingsProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => toggleSort(col.id, scopeKey)}
-                                  className="w-full text-left"
+                                  className="w-full min-h-11 text-left touch-manipulation"
                                 >
                                   <div className="hidden md:inline">
                                     {col.header.long}

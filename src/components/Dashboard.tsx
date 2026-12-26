@@ -22,7 +22,7 @@ const LiveLeagueSection: React.FC<LiveLeagueSectionProps> = ({
   league,
   games,
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
   const [openGames, setOpenGames] = useState<Record<string, boolean>>({});
 
   const toggleGame = (id: string) => {

@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import useSWR from "swr";
+import { ChevronUp } from "lucide-react";
 import { fetcher } from "@/lib/api/fetcher";
 import { gameDetailsUrl } from "@/lib/api/client";
 import { isScheduledGame, shouldPollGameStats } from "@/lib/gameStatus";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 import { Game, GameDetails, StatLeader } from "@/types/api-contract";
 import FullsizeGameCard from "./FullSizeGameCard";
+import FullSizeGameHeader from "./FullSizeGameHeader";
 import CompactGameCard from "./CompactGameCard";
 
 interface GameProps {
@@ -53,29 +55,47 @@ const GameCard: React.FC<GameProps> = ({
 
   return (
     <div
-      className={`border border-gray-300 dark:border-gray-500 p-5 rounded-lg shadow-lg bg-neutral-300 dark:bg-neutral-500 transition-transform duration-300 ${
-        isOpen ? "p-2" : "p-1 scale-[0.99]"
-      } cursor-pointer`}
-      onClick={toggleOpenGame}
+      className={`border border-gray-300 dark:border-gray-500 rounded-lg shadow-lg bg-neutral-300 dark:bg-neutral-500 transition-transform duration-300 ${
+        isOpen ? "" : "scale-[0.99]"
+      }`}
     >
-      {isOpen ? (
-        <FullsizeGameCard
-          game={game}
-          leaders={leaders}
-          scoringPlays={details?.scoringPlays ?? []}
-          isScoringPlaysOpen={isScoringPlaysOpen}
-          toggleScoringPlays={() => setIsScoringPlaysOpen((open) => !open)}
-          isStatsOpen={isStatsOpen}
-          toggleStats={() => setIsStatsOpen((open) => !open)}
-          isTeamStatsOpen={isTeamStatsOpen}
-          toggleTeamStats={() => setIsTeamStatsOpen((open) => !open)}
-          playerGroups={details?.players ?? []}
-          isPlayersOpen={isPlayersOpen}
-          togglePlayers={() => setIsPlayersOpen((open) => !open)}
-          league={league}
-        />
-      ) : (
-        <CompactGameCard game={game} teamOrder={league.teamOrder} />
+      {/* Only this opens and closes the game, so a tap on the stats below
+          can't. One button for both states keeps keyboard focus on it. */}
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={toggleOpenGame}
+        className={`block w-full rounded-lg text-left cursor-pointer touch-manipulation ${
+          isOpen ? "px-5 pt-5 pb-2" : "p-5"
+        }`}
+      >
+        {isOpen ? (
+          <>
+            <FullSizeGameHeader game={game} league={league} />
+            <ChevronUp className="mx-auto h-5 w-5" aria-hidden="true" />
+          </>
+        ) : (
+          <CompactGameCard game={game} teamOrder={league.teamOrder} />
+        )}
+      </button>
+      {isOpen && (
+        <div className="px-5 pb-5">
+          <FullsizeGameCard
+            game={game}
+            leaders={leaders}
+            scoringPlays={details?.scoringPlays ?? []}
+            isScoringPlaysOpen={isScoringPlaysOpen}
+            toggleScoringPlays={() => setIsScoringPlaysOpen((open) => !open)}
+            isStatsOpen={isStatsOpen}
+            toggleStats={() => setIsStatsOpen((open) => !open)}
+            isTeamStatsOpen={isTeamStatsOpen}
+            toggleTeamStats={() => setIsTeamStatsOpen((open) => !open)}
+            playerGroups={details?.players ?? []}
+            isPlayersOpen={isPlayersOpen}
+            togglePlayers={() => setIsPlayersOpen((open) => !open)}
+            league={league}
+          />
+        </div>
       )}
     </div>
   );
