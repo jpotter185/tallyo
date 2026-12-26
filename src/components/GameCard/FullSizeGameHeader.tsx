@@ -43,19 +43,19 @@ const FullSizeGameHeader: React.FC<GameHeaderProps> = ({ game, league }) => {
       {/* Game info */}
       <div className="flex flex-col whitespace-nowrap place-items-center items-center justify-center">
         {!isScheduledGame(game.gameStatus) && <div>{game.shortPeriod}</div>}
-        {canShowLiveDetails && <div className="text-xs">{game.down}</div>}
+        {canShowLiveDetails && <div className="text-sm">{game.down}</div>}
         {canShowLiveDetails && (
-          <div className="text-xs">{game.ballLocation}</div>
+          <div className="text-sm">{game.ballLocation}</div>
         )}
         {canShowLiveDetails && game.balls != null && game.strikes != null && (
-          <div className="text-xs">
+          <div className="text-sm">
             {game.balls}-{game.strikes}
             {game.outs != null &&
               `, ${game.outs} ${game.outs === 1 ? "Out" : "Outs"}`}
           </div>
         )}
         {shouldShowGameChannel(game.gameStatus) && (
-          <div className="text-xs">{game.channel}</div>
+          <div className="text-sm">{game.channel}</div>
         )}
       </div>
       {/* Right-side team info */}
