@@ -50,6 +50,7 @@ const Header: React.FC = () => {
           </Link>
         ))}
         <LeagueOrderMenu
+          savedOrder={leagueOrder.savedOrder}
           leagues={leagueOrder.savedOrder.filter(
             (league) => league.showInHeader,
           )}

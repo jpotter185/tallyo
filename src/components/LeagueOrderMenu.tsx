@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
 import { LeagueId, LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
-import { LeagueOrderPrefs, moveLeague } from "@/lib/leagues/leagueOrder";
+import { LeagueOrderPrefs } from "@/lib/leagues/leagueOrder";
 
 interface LeagueOrderMenuProps {
-  // The person's own order (or the default), not the in-season order.
+  // Every league in the person's own order (or the default), not the
+  // in-season order.
+  savedOrder: LeagueRuntimeConfig[];
+  // The leagues to list, in the same order: the ones that have a header tab.
   leagues: LeagueRuntimeConfig[];
   inSeasonIds: Set<LeagueId> | null;
   prefs: LeagueOrderPrefs;
@@ -13,7 +16,26 @@ interface LeagueOrderMenuProps {
   resetPrefs: () => void;
 }
 
+// Swaps a listed league with its listed neighbour. The swap happens in the
+// full order, so leagues the menu doesn't list keep their places.
+function swapListedLeagues(
+  allIds: LeagueId[],
+  listedIds: LeagueId[],
+  index: number,
+  offset: -1 | 1,
+): LeagueId[] {
+  const from = allIds.indexOf(listedIds[index]);
+  const to = allIds.indexOf(listedIds[index + offset]);
+  if (from < 0 || to < 0) {
+    return allIds;
+  }
+  const next = [...allIds];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+}
+
 const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
+  savedOrder,
   leagues,
   inSeasonIds,
   prefs,
@@ -23,6 +45,7 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -36,6 +59,7 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     };
     document.addEventListener("pointerdown", closeOnOutsideClick);
@@ -46,15 +70,33 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
     };
   }, [isOpen]);
 
-  const ids = leagues.map((league) => league.id);
-  const move = (index: number, offset: -1 | 1) =>
-    setPrefs({ ...prefs, order: moveLeague(ids, index, offset) });
+  const allIds = savedOrder.map((league) => league.id);
+  const listedIds = leagues.map((league) => league.id);
+  const move = (index: number, offset: -1 | 1) => {
+    const target = index + offset;
+    if (target < 0 || target >= listedIds.length) {
+      return;
+    }
+    setPrefs({
+      ...prefs,
+      order: swapListedLeagues(allIds, listedIds, index, offset),
+    });
+    // The row moves in the page, which can drop focus; put it back on the
+    // same arrow so the next key press keeps moving the same league.
+    const selector = `[data-move="${listedIds[index]}:${offset}"]`;
+    requestAnimationFrame(() => {
+      containerRef.current?.querySelector<HTMLButtonElement>(selector)?.focus();
+    });
+  };
+  // aria-disabled instead of disabled keeps the arrow focusable when it
+  // reaches the end of the list.
   const arrowClass =
-    "p-1 rounded-md hover:bg-sky-100 dark:hover:bg-neutral-700 disabled:opacity-30 disabled:hover:bg-transparent";
+    "p-1 rounded-md hover:bg-sky-100 dark:hover:bg-neutral-700 aria-disabled:opacity-30 aria-disabled:hover:bg-transparent aria-disabled:cursor-default";
 
   return (
     <div ref={containerRef} className="relative inline-block">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
@@ -89,8 +131,9 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
                 <span className="flex">
                   <button
                     type="button"
+                    data-move={`${league.id}:-1`}
                     onClick={() => move(index, -1)}
-                    disabled={index === 0}
+                    aria-disabled={index === 0}
                     aria-label={`Move ${league.label} up`}
                     className={arrowClass}
                   >
@@ -98,8 +141,9 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
                   </button>
                   <button
                     type="button"
+                    data-move={`${league.id}:1`}
                     onClick={() => move(index, 1)}
-                    disabled={index === leagues.length - 1}
+                    aria-disabled={index === leagues.length - 1}
                     aria-label={`Move ${league.label} down`}
                     className={arrowClass}
                   >

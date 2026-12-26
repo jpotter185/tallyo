@@ -67,7 +67,11 @@ function useInSeasonLeagueIds(
       ? [
           "in-season-leagues",
           timeZone,
-          ...leagues.map((league) => `${league.id}:${league.contextMode}`),
+          // Sorted so the key is the same whichever order the config
+          // arrives in (fallback list first, then the backend's).
+          ...leagues
+            .map((league) => `${league.id}:${league.contextMode}`)
+            .sort(),
         ]
       : null,
     async () => {

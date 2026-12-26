@@ -93,20 +93,6 @@ export function orderLeagues<T extends { id: LeagueId }>(
   ];
 }
 
-export function moveLeague(
-  ids: LeagueId[],
-  index: number,
-  offset: -1 | 1,
-): LeagueId[] {
-  const target = index + offset;
-  if (index < 0 || index >= ids.length || target < 0 || target >= ids.length) {
-    return ids;
-  }
-  const next = [...ids];
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
-}
-
 // For daily leagues: game days arrive as local YYYY-MM-DD strings.
 export function hasGameDayNear(dates: string[], now: Date): boolean {
   const today = new Date(
