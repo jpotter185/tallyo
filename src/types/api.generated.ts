@@ -191,6 +191,7 @@ export interface components {
     GameDetails: {
       gameId: string;
       leaders: components["schemas"]["StatLeader"][];
+      seasonLeaders: components["schemas"]["StatLeader"][];
       scoringPlays: components["schemas"]["ScoringPlay"][];
       players: components["schemas"]["PlayerStatGroup"][];
     };

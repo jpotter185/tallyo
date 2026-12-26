@@ -135,6 +135,19 @@ await withApp({ VERCEL_ENV: "preview", BACKEND_URL: "" }, async () => {
       statuses.add(game.gameStatus);
       const details = await getJson(`/api/games/${game.id}/details`);
       assert.equal(details.gameId, game.id);
+      // Season leaders until a game starts, then only its own. Baseball has
+      // neither in the backend.
+      const isUpcoming = game.gameStatus === "STATUS_SCHEDULED";
+      if (isUpcoming) {
+        assert.equal(details.leaders.length, 0, `${game.id} hasn't started`);
+        assert.equal(
+          details.seasonLeaders.length > 0,
+          league !== "mlb",
+          `${league} season leaders`,
+        );
+      } else if (game.gameStatus !== "STATUS_POSTPONED") {
+        assert.equal(details.seasonLeaders.length, 0, `${game.id} has started`);
+      }
       const last = details.scoringPlays.at(-1);
       if (last?.homeScore != null) {
         assert.equal(String(last.homeScore), game.homeScore);
