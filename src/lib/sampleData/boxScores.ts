@@ -93,6 +93,8 @@ function footballBox(game: SampleGame, side: Side) {
   return {
     receivers,
     backs,
+    // College counts sacks as rushing, so its passing table leaves them out.
+    sacksTaken: game.league === "nfl" ? { count: 1, yards: 7 } : null,
     defenders,
     completions,
     attempts: receivers.reduce((sum, r) => sum + r.targets, 0),
@@ -113,15 +115,19 @@ function footballTeamStats(game: SampleGame, side: Side) {
   const rushingDowns = Math.round(box.carries * 0.25);
   // Both sides' possession has to add up, so it comes from one seed.
   const minutes = Math.round(60 * progress(game));
+  const netPassingYards = box.passingYards - (box.sacksTaken?.yards ?? 0);
   const awayMinutes = Math.round(
     minutes * (0.42 + seededRandom(`${game.id}:clock`).next() * 0.16),
   );
   return {
     possessionTime: `${side === "away" ? awayMinutes : minutes - awayMinutes}:00`,
     totalDrives: String(Math.max(2, Math.round(11 * progress(game)))),
-    totalYards: String(box.passingYards + box.rushingYards),
-    netPassingYards: String(box.passingYards),
-    yardsPerPass: average(box.passingYards, box.attempts),
+    totalYards: String(netPassingYards + box.rushingYards),
+    netPassingYards: String(netPassingYards),
+    yardsPerPass: average(
+      netPassingYards,
+      box.attempts + (box.sacksTaken?.count ?? 0),
+    ),
     rushingYards: String(box.rushingYards),
     yardsPerRushAttempt: average(box.rushingYards, box.carries),
     turnovers: String(box.interceptions),
@@ -146,10 +152,15 @@ function footballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
     labels: string[],
     players: PlayerStatLine[],
   ) => ({ teamId, category, labels, players });
+  const { sacksTaken } = box;
+  const isNfl = game.league === "nfl";
   return [
     group(
       "passing",
-      ["C/ATT", "YDS", "AVG", "TD", "INT", "SACKS", "RTG"],
+      [
+        ...["C/ATT", "YDS", "AVG", "TD", "INT"],
+        ...(sacksTaken ? ["SACKS", "QBR", "RTG"] : ["QBR"]),
+      ],
       [
         line(teamId, FOOTBALL.quarterback, [
           `${box.completions}/${box.attempts}`,
@@ -157,8 +168,9 @@ function footballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
           average(box.passingYards, box.attempts),
           box.passingTouchdowns,
           box.interceptions,
-          "1-7",
-          "98.6",
+          ...(sacksTaken
+            ? [`${sacksTaken.count}-${sacksTaken.yards}`, "71.4", "98.6"]
+            : ["71.4"]),
         ]),
       ],
     ),
@@ -177,7 +189,7 @@ function footballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
     ),
     group(
       "receiving",
-      ["REC", "YDS", "AVG", "TD", "LONG", "TGTS"],
+      [...["REC", "YDS", "AVG", "TD", "LONG"], ...(isNfl ? ["TGTS"] : [])],
       box.receivers.map((receiver) =>
         line(teamId, receiver.number, [
           receiver.catches,
@@ -185,13 +197,16 @@ function footballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
           average(receiver.yards, receiver.catches),
           receiver.touchdowns,
           receiver.long,
-          receiver.targets,
+          ...(isNfl ? [receiver.targets] : []),
         ]),
       ),
     ),
     group(
       "defensive",
-      ["TOT", "SOLO", "SACKS", "TFL", "PD", "QB HTS", "TD"],
+      [
+        ...["TOT", "SOLO", "SACKS", "TFL", "PD"],
+        ...[isNfl ? "QB HTS" : "QB HUR", "TD"],
+      ],
       box.defenders.map((defender) =>
         line(teamId, defender.number, [
           defender.tackles,

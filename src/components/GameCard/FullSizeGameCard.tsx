@@ -15,6 +15,7 @@ import {
 } from "@/lib/gameStatus";
 import { GameSide, getGameSides } from "@/lib/gameLayout";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
+import { teamTotals } from "@/lib/playerTotals";
 
 // Turns "kickReturns" into "Kick Returns".
 const categoryTitle = (category: string): string =>
@@ -24,6 +25,35 @@ const categoryTitle = (category: string): string =>
 // The names stay put while the numbers scroll, so with very large text they
 // wrap rather than cover the numbers.
 const nameClass = "block w-max max-w-[45vw] whitespace-normal break-words";
+
+// The team's line under a table's players. It draws the line above itself, since
+// the last player has none.
+const TotalRow: React.FC<{ group: PlayerStatGroup }> = ({ group }) => {
+  const totals = teamTotals(group);
+  return (
+    totals && (
+      <tfoot>
+        <tr className="font-semibold">
+          {/* Not "Team", which some college tables list as a player. */}
+          <th
+            scope="row"
+            className="sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-t-2 px-1.5 py-2 text-left"
+          >
+            Total
+          </th>
+          {totals.map((value, index) => (
+            <td
+              key={index}
+              className="border-t-2 px-1.5 py-2 text-right tabular-nums"
+            >
+              {value}
+            </td>
+          ))}
+        </tr>
+      </tfoot>
+    )
+  );
+};
 
 interface GameProps {
   game: Game;
@@ -287,6 +317,9 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                     </tr>
                   ))}
                 </tbody>
+                {!isScheduledGame(game.gameStatus) && (
+                  <TotalRow group={group} />
+                )}
               </table>
             </div>
           ))}
