@@ -3,6 +3,8 @@ import { ChevronDown } from "lucide-react";
 interface CollapsableSectionProps {
   title: string;
   isOpen: boolean;
+  // Small is for sections inside a game or a table of standings.
+  size?: "large" | "small";
   onToggle: () => void;
 }
 
@@ -10,12 +12,15 @@ const CollapsableSection: React.FC<CollapsableSectionProps> = ({
   title,
   onToggle,
   isOpen,
+  size = "large",
 }) => {
   return (
     <button
       type="button"
       aria-expanded={isOpen}
-      className="flex w-full items-center justify-between p-2 text-2xl font-bold mb-4"
+      className={`flex w-full items-center justify-between px-2 font-bold cursor-pointer touch-manipulation ${
+        size === "large" ? "py-2 text-2xl mb-4" : "min-h-11 text-base"
+      }`}
       onClick={onToggle}
     >
       <span>{title}</span>

@@ -1,11 +1,12 @@
+import { ChevronDown } from "lucide-react";
+
 interface SelectorProps {
   // Read out by screen readers; the picker has no visible label.
   label: string;
   data: string[];
   currentValue: string;
   setCurrentValue: (str: string) => void;
-  displayString?: string | undefined;
-  displayMap?: Map<string, string> | undefined;
+  displayMap: Map<string, string>;
 }
 
 const Selector: React.FC<SelectorProps> = ({
@@ -13,29 +14,28 @@ const Selector: React.FC<SelectorProps> = ({
   data,
   currentValue,
   setCurrentValue,
-  displayString,
   displayMap,
 }) => {
   return (
-    <div>
+    // Safari gives its own pickers a height and a position on the line that
+    // differ from the buttons beside them, so this one draws its own arrow.
+    <div className="relative">
       <select
         aria-label={label}
         value={currentValue}
         onChange={(e) => setCurrentValue(e.target.value)}
-        className="border border-gray-500 dark:border-neutral-800 min-h-11 px-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-500"
+        className="block h-11 w-full appearance-none border border-gray-500 pl-2 pr-6.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-neutral-700"
       >
-        {data.map((entry) => {
-          return (
-            <option key={entry} value={entry}>
-              {displayString
-                ? displayString + " " + entry
-                : displayMap
-                  ? displayMap.get(entry)
-                  : entry}
-            </option>
-          );
-        })}
+        {data.map((entry) => (
+          <option key={entry} value={entry}>
+            {displayMap.get(entry) ?? entry}
+          </option>
+        ))}
       </select>
+      <ChevronDown
+        className="pointer-events-none absolute right-1.5 top-1/2 h-4 w-4 -translate-y-1/2"
+        aria-hidden="true"
+      />
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Link from "next/link";
 import {
   Game,
@@ -6,13 +7,19 @@ import {
   StatLeader,
 } from "@/types/api-contract";
 import CollapsableSection from "../CollapsableSection";
+import SegmentedControl from "../SegmentedControl";
 import { dateFormatter } from "@/lib/format/dateFormatter";
 import {
   isScheduledGame,
   shouldShowScheduledOrFinalDate,
 } from "@/lib/gameStatus";
-import { getGameSides } from "@/lib/gameLayout";
+import { GameSide, getGameSides } from "@/lib/gameLayout";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
+
+// Turns "kickReturns" into "Kick Returns".
+const categoryTitle = (category: string): string =>
+  category.charAt(0).toUpperCase() +
+  category.slice(1).replace(/([a-z])([A-Z])/g, "$1 $2");
 
 interface GameProps {
   game: Game;
@@ -47,17 +54,28 @@ const FullSizeGameCard: React.FC<GameProps> = ({
 }) => {
   const { left, right } = getGameSides(game, league.teamOrder);
   const { statsToDisplay } = league;
+  const [pickedSide, setPickedSide] = useState<GameSide["statSide"] | null>(
+    null,
+  );
   const isBaseball = league.statsProfile === "baseball";
   const canShowOdds = league.supportsOdds && !!game.gameOdd?.spreadText;
   const renderedStatNames = new Set<string>();
 
-  const hasTeamStats =
-    !!game.stats &&
-    Array.from(statsToDisplay.keys()).some(
-      (stat) =>
-        game.stats?.homeStats?.[stat] != null ||
-        game.stats?.awayStats?.[stat] != null,
-    );
+  // Rows with no number for either team are left out.
+  const teamStatRows = Array.from(statsToDisplay.entries())
+    .map(([key, label]) => ({
+      key,
+      label,
+      left: game.stats?.[left.statSide]?.[key],
+      right: game.stats?.[right.statSide]?.[key],
+    }))
+    .filter((row) => row.left || row.right);
+
+  const groupsOf = (side: GameSide) =>
+    playerGroups.filter((group) => group.teamId === side.team.teamKey.teamId);
+  const playerSides = [left, right].filter((side) => groupsOf(side).length > 0);
+  const shownSide =
+    playerSides.find((side) => side.statSide === pickedSide) ?? playerSides[0];
 
   return (
     <div>
@@ -88,6 +106,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
       )}
       {scoringPlays.length > 0 && (
         <CollapsableSection
+          size="small"
           title={`Scoring Plays`}
           isOpen={isScoringPlaysOpen}
           onToggle={toggleScoringPlays}
@@ -133,6 +152,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
       )}
       {leaders.size > 0 && (
         <CollapsableSection
+          size="small"
           title={
             isScheduledGame(game.gameStatus) ? "Season Leaders" : "Player Stats"
           }
@@ -184,90 +204,100 @@ const FullSizeGameCard: React.FC<GameProps> = ({
       )}
       {playerGroups.length > 0 && (
         <CollapsableSection
+          size="small"
           // Scheduled games carry the projected lineup with season stats
           title={isScheduledGame(game.gameStatus) ? "Lineups" : "Box Score"}
           isOpen={isPlayersOpen}
           onToggle={togglePlayers}
         />
       )}
-      {isPlayersOpen && (
+      {isPlayersOpen && shownSide && (
         <div className="flex flex-col gap-2">
-          {[left, right].flatMap((side) =>
-            playerGroups
-              .filter((group) => group.teamId === side.team.teamKey.teamId)
-              .map((group) => (
-                <div
-                  key={`${group.teamId}-${group.category}`}
-                  className="border rounded overflow-x-auto"
-                >
-                  <table className="w-full text-xs whitespace-nowrap">
-                    <thead>
-                      <tr className="font-semibold border-b">
-                        <th className="p-1 text-left">
-                          {side.team.abbreviation}{" "}
-                          {group.category.charAt(0).toUpperCase() +
-                            group.category.slice(1)}
-                        </th>
-                        {group.labels.map((label) => (
-                          <th key={label} className="p-1 text-right">
-                            {label}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {group.players.map((player) => (
-                        <tr key={player.playerId}>
-                          <td
-                            className={`p-1 text-left ${
-                              player.starter === false ? "pl-4" : ""
-                            }`}
-                          >
-                            {player.playerShortName ?? player.playerName}{" "}
-                            <span className="opacity-70">
-                              {player.position}
-                            </span>
-                          </td>
-                          {player.stats.map((value, index) => (
-                            <td key={index} className="p-1 text-right">
-                              {value}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )),
+          {playerSides.length > 1 && (
+            <div className="overflow-hidden rounded border">
+              <SegmentedControl
+                label="Team"
+                options={playerSides.map((side) => ({
+                  value: side.statSide,
+                  label: side.team.abbreviation,
+                }))}
+                value={shownSide.statSide}
+                onChange={setPickedSide}
+              />
+            </div>
           )}
+          {groupsOf(shownSide).map((group) => (
+            <div
+              key={`${group.teamId}-${group.category}`}
+              className="border rounded overflow-x-auto"
+            >
+              {/* The cells draw the lines, since shared table borders can come
+                  out doubled under the headings in Safari. */}
+              <table className="w-full border-separate border-spacing-0 text-xs whitespace-nowrap">
+                <thead>
+                  <tr className="font-semibold">
+                    <th className="sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-b p-1 text-left">
+                      {categoryTitle(group.category)}
+                    </th>
+                    {group.labels.map((label) => (
+                      <th key={label} className="border-b p-1 text-right">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {group.players.map((player) => (
+                    <tr key={player.playerId} className="group">
+                      <td
+                        className={`sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-b group-last:border-b-0 p-1 text-left ${
+                          player.starter === false ? "pl-4" : ""
+                        }`}
+                      >
+                        {player.playerShortName ?? player.playerName}{" "}
+                        <span className="opacity-70">{player.position}</span>
+                      </td>
+                      {player.stats.map((value, index) => (
+                        <td
+                          key={index}
+                          className="border-b group-last:border-b-0 p-1 text-right"
+                        >
+                          {value}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
         </div>
       )}
-      {hasTeamStats && (
+      {teamStatRows.length > 0 && (
         <CollapsableSection
+          size="small"
           title={`Team Stats`}
           isOpen={isTeamStatsOpen}
           onToggle={toggleTeamStats}
         />
       )}
-      {hasTeamStats && isTeamStatsOpen && (
+      {teamStatRows.length > 0 && isTeamStatsOpen && (
         <div className="border rounded overflow-hidden divide-y">
           <div className="grid grid-cols-3 text-center divide-x font-semibold">
             <div>{left.team.abbreviation}</div>
             <div>Team Stats</div>
             <div>{right.team.abbreviation}</div>
           </div>
-          {Array.from(statsToDisplay.entries()).map(([statKey, statLabel]) => {
-            return (
-              <div
-                className="grid grid-cols-3 text-center divide-x"
-                key={statKey + game.id}
-              >
-                <div>{game.stats?.[left.statSide]?.[statKey]}</div>
-                <div>{statLabel}</div>
-                <div>{game.stats?.[right.statSide]?.[statKey]}</div>
-              </div>
-            );
-          })}
+          {teamStatRows.map((row) => (
+            <div
+              className="grid grid-cols-3 text-center divide-x"
+              key={row.key}
+            >
+              <div>{row.left}</div>
+              <div>{row.label}</div>
+              <div>{row.right}</div>
+            </div>
+          ))}
         </div>
       )}
       <br />
@@ -283,7 +313,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
           <div>
             <Link
               href={game.espnLink}
-              className="inline-flex min-h-11 items-center px-4 font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              className="inline-flex min-h-11 items-center px-4 font-medium text-blue-800 dark:text-blue-300 hover:underline"
               target="_blank"
             >
               ESPN

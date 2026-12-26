@@ -170,7 +170,8 @@ const UI_PRESETS: Record<
       ["3", "Postseason"],
     ]),
     numberOfWeeks: new Map<string, number>([
-      ["2", 15],
+      // Army-Navy is played in week 16.
+      ["2", 16],
       ["3", 1],
     ]),
     yearOptions,

@@ -27,7 +27,7 @@ const Footer: React.FC<FooterProps> = ({ isOpen, setIsOpen }) => {
         </button>
       </div>
       {isOpen && (
-        <div className="flex space-x-4 text-blue-600 dark:text-blue-400">
+        <div className="flex space-x-4 text-blue-800 dark:text-blue-300">
           <div className="hover:underline">
             <a
               href="https://github.com/jpotter185"

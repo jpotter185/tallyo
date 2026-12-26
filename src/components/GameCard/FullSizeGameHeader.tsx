@@ -5,7 +5,7 @@ import {
   shouldShowGameScore,
   shouldShowLiveGameDetails,
 } from "@/lib/gameStatus";
-import { getGameSides } from "@/lib/gameLayout";
+import { getGameSides, getWinnerId } from "@/lib/gameLayout";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 import FullsizeTeamCard from "../TeamCard/FullsizeTeamCard";
 
@@ -18,6 +18,7 @@ interface GameHeaderProps {
 // closes the game, so it holds nothing else that can be tapped.
 const FullSizeGameHeader: React.FC<GameHeaderProps> = ({ game, league }) => {
   const { left, right } = getGameSides(game, league.teamOrder);
+  const winner = getWinnerId(game);
   const leagueSupportsLiveDetails = league.supportsLiveDetails;
   const canShowLiveDetails =
     leagueSupportsLiveDetails && shouldShowLiveGameDetails(game.gameStatus);
@@ -28,7 +29,7 @@ const FullSizeGameHeader: React.FC<GameHeaderProps> = ({ game, league }) => {
       <FullsizeTeamCard
         team={left.team}
         score={left.score}
-        winner={game.winner}
+        winner={winner}
         possessionTeamId={game.possessionTeamId}
         showTimeouts={league.showTimeouts}
         gameStatus={game.gameStatus}
@@ -61,7 +62,7 @@ const FullSizeGameHeader: React.FC<GameHeaderProps> = ({ game, league }) => {
       <FullsizeTeamCard
         team={right.team}
         score={right.score}
-        winner={game.winner}
+        winner={winner}
         possessionTeamId={game.possessionTeamId}
         showTimeouts={league.showTimeouts}
         gameStatus={game.gameStatus}

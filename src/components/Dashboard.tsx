@@ -41,7 +41,7 @@ const LiveLeagueSection: React.FC<LiveLeagueSectionProps> = ({
         onToggle={() => setIsOpen(!isOpen)}
       />
       {isOpen && (
-        <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 p-2">
+        <div className="grid items-start gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {games.map((game) => (
             <GameCard
               key={game.id}

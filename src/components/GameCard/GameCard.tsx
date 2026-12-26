@@ -70,7 +70,7 @@ const GameCard: React.FC<GameProps> = ({
 
   return (
     <div
-      className={`border border-gray-300 dark:border-gray-500 rounded-lg shadow-lg bg-neutral-300 dark:bg-neutral-500 transition-transform duration-300 ${
+      className={`border border-gray-300 dark:border-gray-500 rounded-lg shadow-lg bg-neutral-300 dark:bg-neutral-700 transition-transform duration-300 ${
         isOpen ? "" : "scale-[0.99]"
       }`}
     >
@@ -81,7 +81,7 @@ const GameCard: React.FC<GameProps> = ({
         aria-expanded={isOpen}
         onClick={toggleOpenGame}
         className={`block w-full rounded-lg text-left cursor-pointer touch-manipulation ${
-          isOpen ? "px-5 pt-5 pb-2" : "p-5"
+          isOpen ? "px-3 pt-3 pb-2" : "px-3 py-2"
         }`}
       >
         {isOpen ? (
@@ -94,7 +94,7 @@ const GameCard: React.FC<GameProps> = ({
         )}
       </button>
       {isOpen && (
-        <div className="px-5 pb-5">
+        <div className="px-3 pb-3">
           <FullsizeGameCard
             game={game}
             leaders={leaders}

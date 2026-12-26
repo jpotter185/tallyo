@@ -7,6 +7,7 @@ import CollapsableSection from "./CollapsableSection";
 
 interface StandingsProps {
   standings: StandingsGroup[];
+  error?: Error;
   isLoading: boolean;
   league: string;
   layout: StandingsLayout;
@@ -93,10 +94,18 @@ const TEAM_COLUMN: StandingsColumn = {
   id: "team",
   header: HeaderConstants.TeamName,
   render: (team) => (
-    <div className="grid grid-cols-[auto_1fr_auto] items-center gap-1">
-      <Image src={team.logo} alt="" width={24} height={24} />
+    <span className="flex shrink-0 items-center gap-1">
+      <Image
+        src={team.logo}
+        alt=""
+        width={24}
+        height={24}
+        // Without max-w-none the table leaves no room for the logo, and the
+        // tag beside the team slides over the next column.
+        className="max-w-none shrink-0"
+      />
       {team.abbreviation}
-    </div>
+    </span>
   ),
   sticky: true,
   sortValue: (team) => team.abbreviation || team.name || "",
@@ -111,6 +120,8 @@ const RANK_COLUMN: StandingsColumn = {
     parseSortableNumber(team.seed || stat(team, "playoffseed")),
 };
 
+// A phone fits about five columns beside the team, so each list starts with
+// the ones people look for first and the rest take a sideways swipe.
 const NHL_COLUMNS: StandingsColumn[] = [
   {
     id: "points",
@@ -125,6 +136,34 @@ const NHL_COLUMNS: StandingsColumn[] = [
     render: (t) => stat(t, "gamesplayed") ?? "-",
     sticky: false,
     sortValue: (t) => parseSortableNumber(stat(t, "gamesplayed")),
+  },
+  {
+    id: "record",
+    header: HeaderConstants.OverallRecord,
+    // ESPN adds the points here, which have a column of their own.
+    render: (t) =>
+      (stat(t, "total") || t.record)?.replace(/,\s*\d+ PTS$/, "") || "-",
+    sticky: false,
+  },
+  {
+    id: "diff",
+    header: HeaderConstants.Differential,
+    render: (t) => stat(t, "pointdifferential", "pointsdiff") || "-",
+    sticky: false,
+    sortValue: (t) =>
+      parseSortableNumber(stat(t, "pointdifferential", "pointsdiff")),
+  },
+  {
+    id: "streak",
+    header: { long: "Streak", short: "STRK" },
+    render: (t) => stat(t, "streak") ?? "-",
+    sticky: false,
+  },
+  {
+    id: "last10",
+    header: { long: "Last 10", short: "L10" },
+    render: (t) => stat(t, "lasttengames")?.replace(/,\s*0 PTS$/, "") ?? "-",
+    sticky: false,
   },
   {
     id: "ppg",
@@ -152,32 +191,6 @@ const NHL_COLUMNS: StandingsColumn[] = [
     sticky: false,
     sortValue: (t) => parseSortableNumber(stat(t, "pointsagainst")),
   },
-  {
-    id: "record",
-    header: HeaderConstants.OverallRecord,
-    render: (t) => stat(t, "total") || t.record || "-",
-    sticky: false,
-  },
-  {
-    id: "diff",
-    header: HeaderConstants.Differential,
-    render: (t) => stat(t, "pointdifferential", "pointsdiff") || "-",
-    sticky: false,
-    sortValue: (t) =>
-      parseSortableNumber(stat(t, "pointdifferential", "pointsdiff")),
-  },
-  {
-    id: "streak",
-    header: { long: "Streak", short: "STRK" },
-    render: (t) => stat(t, "streak") ?? "-",
-    sticky: false,
-  },
-  {
-    id: "last10",
-    header: { long: "Last 10", short: "L10" },
-    render: (t) => stat(t, "lasttengames")?.replace(/,\s*0 PTS$/, "") ?? "-",
-    sticky: false,
-  },
 ];
 
 const BASE_COLUMNS: StandingsColumn[] = [
@@ -186,6 +199,13 @@ const BASE_COLUMNS: StandingsColumn[] = [
     header: HeaderConstants.OverallRecord,
     render: (t) => t.record || stat(t, "total"),
     sticky: false,
+  },
+  {
+    id: "diff",
+    header: HeaderConstants.Differential,
+    render: (t) => t.differential,
+    sticky: false,
+    sortValue: (t) => parseSortableNumber(t.differential),
   },
   {
     id: "vsconf",
@@ -206,13 +226,6 @@ const BASE_COLUMNS: StandingsColumn[] = [
     render: (t) => stat(t, "pointsagainst"),
     sticky: false,
     sortValue: (t) => parseSortableNumber(stat(t, "pointsagainst")),
-  },
-  {
-    id: "diff",
-    header: HeaderConstants.Differential,
-    render: (t) => t.differential,
-    sticky: false,
-    sortValue: (t) => parseSortableNumber(t.differential),
   },
 ];
 
@@ -249,6 +262,23 @@ const MLS_COLUMNS: StandingsColumn[] = [
       parseSortableNumber(stat(t, "gamesplayed", "gamesPlayed")),
   },
   {
+    id: "record",
+    header: HeaderConstants.OverallRecord,
+    render: (t) => t.record || stat(t, "total") || "-",
+    sticky: false,
+  },
+  {
+    id: "diff",
+    header: HeaderConstants.Differential,
+    render: (t) =>
+      t.differential || stat(t, "pointdifferential", "pointsdiff") || "-",
+    sticky: false,
+    sortValue: (t) =>
+      parseSortableNumber(
+        t.differential || stat(t, "pointdifferential", "pointsdiff"),
+      ),
+  },
+  {
     id: "ppg",
     header: { long: "Points Per Game", short: "PPG" },
     render: (t) => {
@@ -264,12 +294,6 @@ const MLS_COLUMNS: StandingsColumn[] = [
         stat(t, "points", "pts"),
         stat(t, "gamesplayed", "gamesPlayed"),
       ) ?? Number.NEGATIVE_INFINITY,
-  },
-  {
-    id: "record",
-    header: HeaderConstants.OverallRecord,
-    render: (t) => t.record || stat(t, "total") || "-",
-    sticky: false,
   },
   {
     id: "gf",
@@ -288,17 +312,6 @@ const MLS_COLUMNS: StandingsColumn[] = [
     sortValue: (t) =>
       parseSortableNumber(
         stat(t, "goalsagainst", "goalsAgainst", "pointsagainst"),
-      ),
-  },
-  {
-    id: "diff",
-    header: HeaderConstants.Differential,
-    render: (t) =>
-      t.differential || stat(t, "pointdifferential", "pointsdiff") || "-",
-    sticky: false,
-    sortValue: (t) =>
-      parseSortableNumber(
-        t.differential || stat(t, "pointdifferential", "pointsdiff"),
       ),
   },
 ];
@@ -334,18 +347,6 @@ const MLB_COLUMNS: StandingsColumn[] = [
     sortValue: (t) => parseSortableNumber(stat(t, "gamesbehind")),
   },
   {
-    id: "home",
-    header: { long: "Home Record", short: "HOME" },
-    render: (t) => stat(t, "home") ?? "-",
-    sticky: false,
-  },
-  {
-    id: "road",
-    header: { long: "Road Record", short: "ROAD" },
-    render: (t) => stat(t, "road") ?? "-",
-    sticky: false,
-  },
-  {
     id: "streak",
     header: { long: "Streak", short: "STRK" },
     render: (t) => stat(t, "streak") ?? "-",
@@ -355,6 +356,18 @@ const MLB_COLUMNS: StandingsColumn[] = [
     id: "last10",
     header: { long: "Last 10", short: "L10" },
     render: (t) => stat(t, "lasttengames") ?? "-",
+    sticky: false,
+  },
+  {
+    id: "home",
+    header: { long: "Home Record", short: "HOME" },
+    render: (t) => stat(t, "home") ?? "-",
+    sticky: false,
+  },
+  {
+    id: "road",
+    header: { long: "Road Record", short: "ROAD" },
+    render: (t) => stat(t, "road") ?? "-",
     sticky: false,
   },
 ];
@@ -479,8 +492,10 @@ const getProfile = (
         RANK_COLUMN,
         TEAM_COLUMN,
         BASE_COLUMNS[0],
-        ...NFL_EXTRA_COLUMNS,
-        ...BASE_COLUMNS.slice(1),
+        NFL_EXTRA_COLUMNS[0],
+        BASE_COLUMNS[1],
+        NFL_EXTRA_COLUMNS[1],
+        ...BASE_COLUMNS.slice(2),
       ],
       sortScope: "global",
       buildSections: buildFlatSections,
@@ -504,8 +519,18 @@ const getProfile = (
   };
 };
 
+const ColumnTitle: React.FC<{ header: StandingsColumn["header"] }> = ({
+  header,
+}) => (
+  <>
+    <span className="hidden md:inline">{header.long}</span>
+    <span className="md:hidden">{header.short}</span>
+  </>
+);
+
 const Standings: React.FC<StandingsProps> = ({
   standings,
+  error,
   isLoading,
   league,
   layout,
@@ -514,13 +539,17 @@ const Standings: React.FC<StandingsProps> = ({
   const [openStandings, setOpenStandings] = useState<{ [id: string]: boolean }>(
     {},
   );
-  const [isStandingsOpen, setIsStandingsOpen] = useState<boolean>(false);
   const [sortByScope, setSortByScope] = useState<
     Record<string, { columnId: string; direction: SortDirection }>
   >({});
 
+  // Two conferences fit open; a dozen college ones are easier to pick from
+  // closed.
+  const isGroupOpen = (id: string) =>
+    openStandings[id] ?? standings.length <= 2;
+
   const toggleOpenStandings = (id: string) => {
-    setOpenStandings((prev) => ({ ...prev, [id]: !prev[id] }));
+    setOpenStandings((prev) => ({ ...prev, [id]: !isGroupOpen(id) }));
   };
 
   const getSortState = (scopeKey: string) => sortByScope[scopeKey] ?? null;
@@ -568,130 +597,123 @@ const Standings: React.FC<StandingsProps> = ({
   };
 
   return (
-    <div className="divide-x divide-gray-500">
-      <CollapsableSection
-        title={profile.title}
-        isOpen={isStandingsOpen}
-        onToggle={() => setIsStandingsOpen(!isStandingsOpen)}
-      />
-      {isStandingsOpen && isLoading && <div>Loading...</div>}
-      {isStandingsOpen &&
-        !isLoading &&
-        standings.map((standing) => (
-          <div key={standing.groupName}>
-            <CollapsableSection
-              title={standing.groupName}
-              isOpen={!!openStandings[standing.groupName]}
-              onToggle={() => toggleOpenStandings(standing.groupName)}
-            />
+    <div className="p-2">
+      <h2 className="sr-only">{profile.title}</h2>
+      {isLoading && <div>Loading...</div>}
+      {error && (
+        <div role="alert">
+          {standings.length > 0
+            ? "Couldn't update the standings, so they may be old."
+            : "Couldn't load the standings."}
+        </div>
+      )}
+      {standings.map((standing) => (
+        <div key={standing.groupName}>
+          <CollapsableSection
+            title={standing.groupName}
+            size="small"
+            isOpen={isGroupOpen(standing.groupName)}
+            onToggle={() => toggleOpenStandings(standing.groupName)}
+          />
+          {isGroupOpen(standing.groupName) &&
+            profile.buildSections(standing).map((section) => {
+              const scopeKey =
+                profile.sortScope === "global" ? "global" : section.key;
+              const sortState = getSortState(scopeKey);
 
-            {openStandings[standing.groupName] && (
-              <div className="overflow-x-auto">
-                <div className="min-w-[700px]">
-                  {profile.buildSections(standing).map((section) => {
-                    const scopeKey =
-                      profile.sortScope === "global" ? "global" : section.key;
-                    const sortState = getSortState(scopeKey);
-                    const sortedRows = getSortedRows(section.rows, scopeKey);
-
-                    return (
-                      <div key={section.key}>
-                        {section.title && (
-                          <div className="px-2 py-1 border border-gray-500 font-medium">
-                            {section.title}
-                          </div>
-                        )}
-                        <div
-                          className="px-1 grid border border-gray-500 divide-x divide-gray-500"
-                          style={{
-                            gridTemplateColumns: `repeat(${profile.columns.length}, minmax(0, 1fr))`,
-                          }}
-                        >
-                          {profile.columns.map((col) => (
-                            <div
+              return (
+                <div key={section.key} className="overflow-x-auto pb-3">
+                  {/* The cells draw the lines, since shared table borders can
+                      come out doubled under the headings in Safari. */}
+                  <table className="w-full border-separate border-spacing-0 whitespace-nowrap text-sm md:text-base">
+                    {section.title && (
+                      <caption className="p-1.5 text-left font-bold">
+                        <span className="sticky left-1.5 inline-block">
+                          {section.title}
+                        </span>
+                      </caption>
+                    )}
+                    <thead>
+                      <tr>
+                        {profile.columns.map((col) => {
+                          const isSorted = sortState?.columnId === col.id;
+                          return (
+                            <th
                               key={col.id}
-                              className={`p-1 flex items-center ${
+                              scope="col"
+                              aria-sort={
+                                isSorted
+                                  ? sortState.direction === "desc"
+                                    ? "descending"
+                                    : "ascending"
+                                  : undefined
+                              }
+                              className={`border-b border-gray-500 px-1.5 md:whitespace-normal ${
                                 col.sticky
-                                  ? "sticky left-0 z-20 bg-sky-50 dark:bg-neutral-800"
-                                  : ""
+                                  ? "sticky left-0 z-20 bg-sky-50 dark:bg-neutral-800 text-left"
+                                  : "text-right"
                               }`}
                             >
                               {col.sortValue ? (
                                 <button
                                   type="button"
                                   onClick={() => toggleSort(col.id, scopeKey)}
-                                  className="w-full min-h-11 text-left touch-manipulation"
+                                  className={`min-h-11 min-w-full cursor-pointer touch-manipulation ${
+                                    col.sticky ? "text-left" : "text-right"
+                                  }`}
                                 >
-                                  <div className="hidden md:inline">
-                                    {col.header.long}
-                                    {sortState?.columnId === col.id &&
-                                      (sortState.direction === "desc"
-                                        ? " ▼"
-                                        : " ▲")}
-                                  </div>
-                                  <div className="inline md:hidden">
-                                    {col.header.short}
-                                    {sortState?.columnId === col.id &&
-                                      (sortState.direction === "desc"
-                                        ? " ▼"
-                                        : " ▲")}
-                                  </div>
+                                  <ColumnTitle header={col.header} />
+                                  {isSorted &&
+                                    (sortState.direction === "desc"
+                                      ? " ▼"
+                                      : " ▲")}
                                 </button>
                               ) : (
-                                <>
-                                  <div className="hidden md:inline">
-                                    {col.header.long}
-                                  </div>
-                                  <div className="inline md:hidden">
-                                    {col.header.short}
-                                  </div>
-                                </>
+                                <ColumnTitle header={col.header} />
                               )}
-                            </div>
-                          ))}
-                        </div>
-
-                        {sortedRows.map((row) => (
-                          <div
-                            className={`px-1 grid border border-gray-500 divide-x divide-gray-500 ${
-                              row.isEmphasized ? "font-medium" : ""
-                            }`}
-                            style={{
-                              gridTemplateColumns: `repeat(${profile.columns.length}, minmax(0, 1fr))`,
-                            }}
-                            key={row.team.id}
-                          >
-                            {profile.columns.map((col) => (
-                              <div
-                                key={col.id}
-                                className={`p-1 ${
-                                  col.sticky
-                                    ? "sticky left-0 z-10 bg-sky-50 dark:bg-neutral-800"
-                                    : ""
-                                }`}
-                              >
-                                {col.id === "team" && row.tag ? (
-                                  <div className="flex items-center gap-2">
-                                    <span>{col.render(row.team)}</span>
-                                    <span className="text-[10px] leading-4 border border-gray-500 px-1 rounded-sm">
+                            </th>
+                          );
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {getSortedRows(section.rows, scopeKey).map((row) => (
+                        <tr
+                          key={row.team.id}
+                          className={row.isEmphasized ? "font-medium" : ""}
+                        >
+                          {profile.columns.map((col) => (
+                            <td
+                              key={col.id}
+                              className={`h-11 border-b border-gray-300 dark:border-gray-500 px-1.5 ${
+                                col.sticky
+                                  ? "sticky left-0 z-10 bg-sky-50 dark:bg-neutral-800"
+                                  : "text-right tabular-nums"
+                              }`}
+                            >
+                              {col.id === "team" ? (
+                                <span className="flex items-center gap-1.5 font-bold">
+                                  {col.render(row.team)}
+                                  {row.tag && (
+                                    <span className="shrink-0 rounded-sm border border-gray-500 px-1 text-xs font-normal">
                                       {row.tag}
                                     </span>
-                                  </div>
-                                ) : (
-                                  col.render(row.team)
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })}
+                                  )}
+                                </span>
+                              ) : (
+                                col.render(row.team)
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              </div>
-            )}
-          </div>
-        ))}
+              );
+            })}
+        </div>
+      ))}
     </div>
   );
 };

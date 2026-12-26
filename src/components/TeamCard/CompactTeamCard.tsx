@@ -16,12 +16,14 @@ const CompactTeamCard: React.FC<TeamCardProps> = ({
   possessionTeamId,
   showScore,
 }) => {
+  const teamId = team.teamKey.teamId.toString();
+  // Nobody is set apart until there's a winner.
+  const isLoser = !!winner && winner !== teamId;
+
   return (
     <div
-      className={`grid grid-cols-[auto_1fr_auto] items-center gap-1 p-1 ${
-        winner && winner.toString() === team.teamKey.teamId.toString()
-          ? "border-2 border-sky-50 dark:border-neutral-800"
-          : ""
+      className={`grid grid-cols-[auto_1fr_auto] items-center gap-2 h-7 ${
+        isLoser ? "opacity-75" : "font-bold"
       }`}
     >
       {team.logo && (
@@ -33,11 +35,11 @@ const CompactTeamCard: React.FC<TeamCardProps> = ({
           className="pointer-events-none"
         />
       )}
-      <div className="flex items-center gap-1 font-bold text-sm">
+      <div className="flex items-center gap-1">
         <div>
           {team.ranking ? team.ranking + team.abbreviation : team.abbreviation}
         </div>
-        {possessionTeamId === team.teamKey.teamId.toString() && (
+        {possessionTeamId === teamId && (
           <svg
             width="16"
             height="16"
@@ -49,7 +51,7 @@ const CompactTeamCard: React.FC<TeamCardProps> = ({
           </svg>
         )}
       </div>
-      <div>{showScore ? score : ""}</div>
+      <div className="tabular-nums">{showScore ? score : ""}</div>
     </div>
   );
 };

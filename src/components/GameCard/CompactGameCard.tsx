@@ -1,12 +1,12 @@
 import { Game } from "@/types/api-contract";
-import { dateFormatter } from "@/lib/format/dateFormatter";
+import { dayFormatter, timeFormatter } from "@/lib/format/dateFormatter";
 import {
+  isFinalGame,
   isScheduledGame,
   shouldShowGameChannel,
   shouldShowGameScore,
-  shouldShowScheduledOrFinalDate,
 } from "@/lib/gameStatus";
-import { getGameSides } from "@/lib/gameLayout";
+import { getGameSides, getWinnerId } from "@/lib/gameLayout";
 import { TeamOrder } from "@/lib/leagues/leagueConfig";
 import CompactTeamCard from "../TeamCard/CompactTeamCard";
 
@@ -17,38 +17,44 @@ interface GameCompactProps {
 
 const CompactGameCard: React.FC<GameCompactProps> = ({ game, teamOrder }) => {
   const { left, right } = getGameSides(game, teamOrder);
+  const winner = getWinnerId(game);
+  const start = new Date(game.isoDate);
 
   return (
     <div>
-      <CompactTeamCard
-        team={left.team}
-        score={left.score}
-        winner={game.winner}
-        possessionTeamId={game.possessionTeamId}
-        showScore={shouldShowGameScore(game.gameStatus)}
-      />
-      <CompactTeamCard
-        team={right.team}
-        score={right.score}
-        winner={game.winner}
-        possessionTeamId={game.possessionTeamId}
-        showScore={shouldShowGameScore(game.gameStatus)}
-      />
-
-      <div className="flex flex-col">
-        {!isScheduledGame(game.gameStatus) && <div>{game.shortPeriod}</div>}
-        {game.outs != null && (
-          <div>
-            {game.outs} {game.outs === 1 ? "Out" : "Outs"}
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          {[left, right].map((side) => (
+            <CompactTeamCard
+              key={side.statSide}
+              team={side.team}
+              score={side.score}
+              winner={winner}
+              possessionTeamId={game.possessionTeamId}
+              showScore={shouldShowGameScore(game.gameStatus)}
+            />
+          ))}
+        </div>
+        <div className="w-24 shrink-0 self-stretch flex flex-col justify-center border-l border-gray-500 pl-3 text-sm">
+          <div className="font-bold">
+            {isScheduledGame(game.gameStatus)
+              ? timeFormatter.format(start)
+              : game.shortPeriod}
           </div>
-        )}
-
-        {game.headline && <div>{game.headline}</div>}
-        {shouldShowScheduledOrFinalDate(game.gameStatus) && (
-          <div>{dateFormatter.format(new Date(game.isoDate))}</div>
-        )}
-        {shouldShowGameChannel(game.gameStatus) && <div>{game.channel}</div>}
+          {game.outs != null && (
+            <div>
+              {game.outs} {game.outs === 1 ? "Out" : "Outs"}
+            </div>
+          )}
+          {isFinalGame(game.gameStatus) && (
+            <div>{dayFormatter.format(start)}</div>
+          )}
+          {shouldShowGameChannel(game.gameStatus) && (
+            <div className="break-words">{game.channel}</div>
+          )}
+        </div>
       </div>
+      {game.headline && <div className="pt-1 text-sm">{game.headline}</div>}
     </div>
   );
 };
