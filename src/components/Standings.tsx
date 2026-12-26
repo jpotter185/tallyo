@@ -100,7 +100,9 @@ const TEAM_COLUMN: StandingsColumn = {
         alt=""
         width={24}
         height={24}
-        className="shrink-0"
+        // Without max-w-none the table leaves no room for the logo, and the
+        // tag beside the team slides over the next column.
+        className="max-w-none shrink-0"
       />
       {team.abbreviation}
     </span>
