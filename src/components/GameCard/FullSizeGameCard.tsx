@@ -21,6 +21,10 @@ const categoryTitle = (category: string): string =>
   category.charAt(0).toUpperCase() +
   category.slice(1).replace(/([a-z])([A-Z])/g, "$1 $2");
 
+// The names stay put while the numbers scroll, so with very large text they
+// wrap rather than cover the numbers.
+const nameClass = "block w-max max-w-[45vw] whitespace-normal break-words";
+
 interface GameProps {
   game: Game;
   leaders: Map<string, StatLeader>;
@@ -243,7 +247,9 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                 <thead>
                   <tr className="font-semibold">
                     <th className="sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-b px-1.5 py-2 text-left">
-                      {categoryTitle(group.category)}
+                      <span className={nameClass}>
+                        {categoryTitle(group.category)}
+                      </span>
                     </th>
                     {group.labels.map((label) => (
                       <th
@@ -263,9 +269,11 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                           player.starter === false ? "pl-4" : ""
                         }`}
                       >
-                        {player.playerShortName ?? player.playerName}{" "}
-                        <span className="text-[0.8125em] opacity-70">
-                          {player.position}
+                        <span className={nameClass}>
+                          {player.playerShortName ?? player.playerName}{" "}
+                          <span className="text-[0.8125em] opacity-70">
+                            {player.position}
+                          </span>
                         </span>
                       </td>
                       {player.stats.map((value, index) => (
