@@ -16,6 +16,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: jpotter185/tallyo-backend
+          ref: claude/espn-stat-totals
           path: tallyo-backend
 
       - name: Setup Node
