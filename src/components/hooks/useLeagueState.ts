@@ -20,7 +20,7 @@ interface LeagueStateInit {
 }
 
 export function useLeagueState(init?: LeagueStateInit): LeagueState {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
   const [week, setWeek] = useState(init?.week ?? "");
   const [openGames, setOpenGames] = useState<Record<string, boolean>>({});
   const [seasonType, setSeasonType] = useState(init?.seasonType ?? "2");

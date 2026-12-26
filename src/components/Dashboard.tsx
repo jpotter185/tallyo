@@ -22,7 +22,7 @@ const LiveLeagueSection: React.FC<LiveLeagueSectionProps> = ({
   league,
   games,
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
   const [openGames, setOpenGames] = useState<Record<string, boolean>>({});
 
   const toggleGame = (id: string) => {
@@ -72,7 +72,11 @@ const Dashboard: React.FC = () => {
     (league) => league.showInDashboard,
   );
   const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const { data: liveGamesByLeague, isLoading } = useSWR(
+  const {
+    data: liveGamesByLeague,
+    error,
+    isLoading,
+  } = useSWR(
     ["live-games", userTimeZone, ...liveLeagues.map((league) => league.id)],
     async () => {
       const entries = await Promise.all(
@@ -100,7 +104,14 @@ const Dashboard: React.FC = () => {
   return (
     <div className="p-4">
       {isLoading ? <div>Loading live games...</div> : null}
-      {!isLoading && !hasAnyLiveGames ? (
+      {error ? (
+        <div role="alert">
+          {hasAnyLiveGames
+            ? "Couldn't update these games, so the scores may be old."
+            : "Couldn't load live games."}
+        </div>
+      ) : null}
+      {!isLoading && !error && !hasAnyLiveGames ? (
         <div>No live games right now...</div>
       ) : null}
       {orderedLiveLeagues.map((league) => (

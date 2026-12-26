@@ -12,8 +12,10 @@ const Footer: React.FC<FooterProps> = ({ isOpen, setIsOpen }) => {
       <div>Created by Jack Potter</div>
       <div className="flex">
         <button
+          type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center space-x-2"
+          aria-expanded={isOpen}
+          className="flex min-h-11 items-center space-x-2 pr-2 touch-manipulation"
         >
           <div>Contact</div>
           <ChevronRight
@@ -27,12 +29,20 @@ const Footer: React.FC<FooterProps> = ({ isOpen, setIsOpen }) => {
       {isOpen && (
         <div className="flex space-x-4 text-blue-600 dark:text-blue-400">
           <div className="hover:underline">
-            <a href="https://github.com/jpotter185" target="_blank">
+            <a
+              href="https://github.com/jpotter185"
+              target="_blank"
+              className="flex min-h-11 items-center pr-2"
+            >
               Github
             </a>
           </div>
           <div className="hover:underline">
-            <a href="https://www.linkedin.com/in/jack--potter" target="_blank">
+            <a
+              href="https://www.linkedin.com/in/jack--potter"
+              target="_blank"
+              className="flex min-h-11 items-center pr-2"
+            >
               LinkedIn
             </a>
           </div>

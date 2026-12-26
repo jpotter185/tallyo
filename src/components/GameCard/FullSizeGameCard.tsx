@@ -5,14 +5,10 @@ import {
   ScoringPlay,
   StatLeader,
 } from "@/types/api-contract";
-import FullsizeTeamCard from "../TeamCard/FullsizeTeamCard";
 import CollapsableSection from "../CollapsableSection";
 import { dateFormatter } from "@/lib/format/dateFormatter";
 import {
   isScheduledGame,
-  shouldShowGameChannel,
-  shouldShowGameScore,
-  shouldShowLiveGameDetails,
   shouldShowScheduledOrFinalDate,
 } from "@/lib/gameStatus";
 import { getGameSides } from "@/lib/gameLayout";
@@ -52,9 +48,6 @@ const FullSizeGameCard: React.FC<GameProps> = ({
   const { left, right } = getGameSides(game, league.teamOrder);
   const { statsToDisplay } = league;
   const isBaseball = league.statsProfile === "baseball";
-  const leagueSupportsLiveDetails = league.supportsLiveDetails;
-  const canShowLiveDetails =
-    leagueSupportsLiveDetails && shouldShowLiveGameDetails(game.gameStatus);
   const canShowOdds = league.supportsOdds && !!game.gameOdd?.spreadText;
   const renderedStatNames = new Set<string>();
 
@@ -68,55 +61,6 @@ const FullSizeGameCard: React.FC<GameProps> = ({
 
   return (
     <div>
-      <div className="grid grid-cols-3 place-items-center items-center justify-center p-2">
-        {/* Left-side team info */}
-        <FullsizeTeamCard
-          team={left.team}
-          score={left.score}
-          winner={game.winner}
-          possessionTeamId={game.possessionTeamId}
-          showTimeouts={league.showTimeouts}
-          gameStatus={game.gameStatus}
-          homeTeam={false}
-          showScore={shouldShowGameScore(game.gameStatus)}
-          record={left.record}
-          timeouts={left.timeouts}
-          supportsLiveDetails={leagueSupportsLiveDetails}
-        />
-
-        {/* Game info */}
-        <div className="flex flex-col whitespace-nowrap place-items-center items-center justify-center">
-          {!isScheduledGame(game.gameStatus) && <div>{game.shortPeriod}</div>}
-          {canShowLiveDetails && <div className="text-xs">{game.down}</div>}
-          {canShowLiveDetails && (
-            <div className="text-xs">{game.ballLocation}</div>
-          )}
-          {canShowLiveDetails && game.balls != null && game.strikes != null && (
-            <div className="text-xs">
-              {game.balls}-{game.strikes}
-              {game.outs != null &&
-                `, ${game.outs} ${game.outs === 1 ? "Out" : "Outs"}`}
-            </div>
-          )}
-          {shouldShowGameChannel(game.gameStatus) && (
-            <div className="text-xs">{game.channel}</div>
-          )}
-        </div>
-        {/* Right-side team info */}
-        <FullsizeTeamCard
-          team={right.team}
-          score={right.score}
-          winner={game.winner}
-          possessionTeamId={game.possessionTeamId}
-          showTimeouts={league.showTimeouts}
-          gameStatus={game.gameStatus}
-          homeTeam={true}
-          showScore={shouldShowGameScore(game.gameStatus)}
-          record={right.record}
-          timeouts={right.timeouts}
-          supportsLiveDetails={leagueSupportsLiveDetails}
-        />
-      </div>
       {game.lastPlay && (
         <div className="p-2 flex flex-col place-items-center items-center justify-center">
           Last Play:
@@ -339,7 +283,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
           <div>
             <Link
               href={game.espnLink}
-              className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              className="inline-flex min-h-11 items-center px-4 font-medium text-blue-600 dark:text-blue-400 hover:underline"
               target="_blank"
             >
               ESPN

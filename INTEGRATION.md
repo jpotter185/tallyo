@@ -148,7 +148,8 @@ A single `ApiError` envelope is shared end to end:
   chains (`espn.standings.urls` in `application.yml`), cached in-memory,
   evicted every 30 minutes. Never persisted.
 - **Frontend polling:** the Dashboard polls `/api/games/current` per league at
-  10s (filtered by `isLiveDashboardGame`); each expanded game card polls
+  10s (filtered by `isLiveDashboardGame`); a league page polls `/api/games` as
+  often as `gamesRefreshInterval` says (10s while a game is live); each expanded game card polls
   `/api/games/{id}/details` at 10s while `shouldPollGameStats` is true.
 
 Worst-case staleness for a live score is roughly backend interval (20s) +

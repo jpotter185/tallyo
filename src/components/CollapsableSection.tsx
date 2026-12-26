@@ -13,11 +13,10 @@ const CollapsableSection: React.FC<CollapsableSectionProps> = ({
 }) => {
   return (
     <button
+      type="button"
+      aria-expanded={isOpen}
       className="flex w-full items-center justify-between p-2 text-2xl font-bold mb-4"
-      onClick={(e) => {
-        e.stopPropagation();
-        onToggle();
-      }}
+      onClick={onToggle}
     >
       <span>{title}</span>
       <ChevronDown

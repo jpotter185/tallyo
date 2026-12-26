@@ -1,4 +1,6 @@
 interface SelectorProps {
+  // Read out by screen readers; the picker has no visible label.
+  label: string;
   data: string[];
   currentValue: string;
   setCurrentValue: (str: string) => void;
@@ -7,6 +9,7 @@ interface SelectorProps {
 }
 
 const Selector: React.FC<SelectorProps> = ({
+  label,
   data,
   currentValue,
   setCurrentValue,
@@ -16,10 +19,10 @@ const Selector: React.FC<SelectorProps> = ({
   return (
     <div>
       <select
-        id="selector"
+        aria-label={label}
         value={currentValue}
         onChange={(e) => setCurrentValue(e.target.value)}
-        className="border border-gray-500 dark:border-neutral-800 py-1 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-500"
+        className="border border-gray-500 dark:border-neutral-800 min-h-11 px-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-500"
       >
         {data.map((entry) => {
           return (
@@ -32,7 +35,6 @@ const Selector: React.FC<SelectorProps> = ({
             </option>
           );
         })}
-        ;
       </select>
     </div>
   );

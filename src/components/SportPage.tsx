@@ -8,6 +8,7 @@ import League from "@/components/League";
 import Standings from "@/components/Standings";
 import { useLeagueState } from "@/components/hooks/useLeagueState";
 import { fetcher } from "@/lib/api/fetcher";
+import { gamesRefreshInterval } from "@/lib/gameStatus";
 import {
   contextUrl,
   gamesUrl,
@@ -25,6 +26,21 @@ import {
   LeagueMetadata,
   StandingsGroup,
 } from "@/types/api-contract";
+
+interface LoadedGames {
+  url: string;
+  games: Game[];
+}
+
+// Keeps the address with the games, so games kept on screen from the week or
+// day picked before can be told from the current ones.
+async function fetchGames(url: string): Promise<LoadedGames> {
+  return { url, games: (await fetcher(url)) ?? [] };
+}
+
+function loadedGamesRefreshInterval(loaded?: LoadedGames): number {
+  return gamesRefreshInterval(loaded?.games);
+}
 
 interface SportPageProps {
   league: LeagueId;
@@ -93,11 +109,15 @@ export default function SportPage({ league }: SportPageProps) {
         userTimeZone,
       );
 
-  const { data: context } = useSWR(currentContextUrl, fetcher, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: false,
-    refreshInterval: 0,
-  });
+  const { data: context, error: contextError } = useSWR(
+    currentContextUrl,
+    fetcher,
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      refreshInterval: 0,
+    },
+  );
 
   // One-time initialisation from the fetched context (guarded by isInitialized),
   // so the extra render from setting state here is intentional.
@@ -172,13 +192,20 @@ export default function SportPage({ league }: SportPageProps) {
     year,
   ]);
 
-  const { data: gamesData, isLoading: isGamesLoading } = useSWR<Game[]>(
-    currentGamesUrl,
-    fetcher,
-    {
-      keepPreviousData: true,
-    },
-  );
+  const {
+    data: loadedGames,
+    error: gamesError,
+    isLoading: isGamesLoading,
+  } = useSWR<LoadedGames, Error>(currentGamesUrl, fetchGames, {
+    keepPreviousData: true,
+    refreshInterval: loadedGamesRefreshInterval,
+  });
+  // When a newly picked week or day fails to load, show the error alone rather
+  // than the games from the one before.
+  const games =
+    gamesError && loadedGames?.url !== currentGamesUrl
+      ? []
+      : (loadedGames?.games ?? []);
   const { data: standings, isLoading: isStandingsLoading } = useSWR<
     StandingsGroup[]
   >(config?.supportsStandings ? standingsUrl(league) : null, fetcher);
@@ -216,7 +243,8 @@ export default function SportPage({ league }: SportPageProps) {
           isInitialized && config ? (
             <League
               leagueName={config.label}
-              games={gamesData ?? []}
+              games={games}
+              error={gamesError}
               isOpen={isOpen}
               setIsOpen={setIsOpen}
               week={week}
@@ -238,7 +266,9 @@ export default function SportPage({ league }: SportPageProps) {
               league={config}
             />
           ) : (
-            <div>Loading...</div>
+            <div className="p-3">
+              {contextError ? "Couldn't load the schedule." : "Loading..."}
+            </div>
           )
         ) : null}
       </div>
