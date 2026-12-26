@@ -18,6 +18,12 @@ export type PeriodLabel = (
   gamePeriod?: string,
 ) => string;
 
+// A round of a playoff, told from the other games by what the headline says.
+export interface PlayoffRound {
+  title: string;
+  headline: RegExp;
+}
+
 export interface LeagueRuntimeConfig {
   id: LeagueId;
   label: string;
@@ -34,6 +40,13 @@ export interface LeagueRuntimeConfig {
   seasonTypes: Map<string, string>;
   numberOfWeeks: Map<string, number>;
   yearOptions: string[];
+  // Season types that are one long week, so their games are browsed by day.
+  seasonTypesByDay: Set<string>;
+  // First round first. Empty when the whole postseason is the playoff.
+  playoffRounds: PlayoffRound[];
+  // Set for leagues whose games can be filtered by conference and Top 25: short
+  // names for the standings' conferences, with the ones to list first.
+  conferenceLabels?: Map<string, string>;
   statsToDisplay: Map<string, string>;
   standingsLayout: StandingsLayout;
   showTimeouts: boolean;
@@ -141,16 +154,27 @@ const DEFAULT_LEAGUE_METADATA: LeagueMetadata[] = [
   },
 ];
 
+// ESPN names the round before or after the bowl, and has shortened the playoff's
+// name in some years: "College Football Playoff Quarterfinal at the Rose Bowl",
+// "Goodyear Cotton Bowl Classic - CFP Semifinal" and, once, "CFB Semifinal". The FCS championship shares
+// the postseason but isn't part of this playoff.
+const collegePlayoffRound = (title: string, round: string): PlayoffRound => ({
+  title,
+  headline: new RegExp(`(College Football Playoff|CFP|CFB) ${round}`, "i"),
+});
+
+interface LeaguePreset {
+  seasonTypes: Map<string, string>;
+  numberOfWeeks: Map<string, number>;
+  yearOptions: string[];
+  seasonTypesByDay?: Set<string>;
+  playoffRounds?: PlayoffRound[];
+  conferenceLabels?: Map<string, string>;
+}
+
 // Season/week/year selector options are a UI presentation concern layered on
 // top of backend metadata; only season-mode leagues have them.
-const UI_PRESETS: Record<
-  string,
-  {
-    seasonTypes: Map<string, string>;
-    numberOfWeeks: Map<string, number>;
-    yearOptions: string[];
-  }
-> = {
+const UI_PRESETS: Record<string, LeaguePreset> = {
   nfl: {
     seasonTypes: new Map<string, string>([
       ["1", "Preseason"],
@@ -172,9 +196,30 @@ const UI_PRESETS: Record<
     numberOfWeeks: new Map<string, number>([
       // Army-Navy is played in week 16.
       ["2", 16],
+      // Every bowl and playoff game, from mid-December to late January.
       ["3", 1],
     ]),
     yearOptions,
+    seasonTypesByDay: new Set(["3"]),
+    playoffRounds: [
+      collegePlayoffRound("First round", "First Round"),
+      collegePlayoffRound("Quarterfinals", "Quarterfinal"),
+      collegePlayoffRound("Semifinals", "Semifinal"),
+      collegePlayoffRound("National championship", "National Championship"),
+    ],
+    conferenceLabels: new Map<string, string>([
+      ["Big Ten Conference", "Big Ten"],
+      ["Southeastern Conference", "SEC"],
+      ["Atlantic Coast Conference", "ACC"],
+      ["Big 12 Conference", "Big 12"],
+      ["American Conference", "American"],
+      ["Conference USA", "Conference USA"],
+      ["Mid-American Conference", "MAC"],
+      ["Mountain West Conference", "Mountain West"],
+      ["Pac-12 Conference", "Pac-12"],
+      ["Sun Belt Conference", "Sun Belt"],
+      ["FBS Independents", "Independents"],
+    ]),
   },
 };
 
@@ -269,7 +314,7 @@ export function buildLeagueConfigs(
   const source =
     metadata && metadata.length > 0 ? metadata : DEFAULT_LEAGUE_METADATA;
   return source.map((league) => {
-    const preset = UI_PRESETS[league.id] ?? EMPTY_PRESET;
+    const preset: LeaguePreset = UI_PRESETS[league.id] ?? EMPTY_PRESET;
     return {
       id: league.id,
       label: league.label,
@@ -286,6 +331,9 @@ export function buildLeagueConfigs(
       seasonTypes: preset.seasonTypes,
       numberOfWeeks: preset.numberOfWeeks,
       yearOptions: preset.yearOptions,
+      seasonTypesByDay: preset.seasonTypesByDay ?? new Set<string>(),
+      playoffRounds: preset.playoffRounds ?? [],
+      conferenceLabels: preset.conferenceLabels,
       statsToDisplay: getStatsMapForProfile(league.statsProfile),
       standingsLayout: STANDINGS_LAYOUTS[league.id] ?? "default",
       showTimeouts: league.statsProfile === "football",

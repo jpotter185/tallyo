@@ -4,6 +4,7 @@ Next.js UI for tallyo.us, deployed on Vercel. It has no database or backend logi
 
 ## Before calling it done
 - Run `bash scripts/check.sh` before calling work done, and show the command and its output rather than only saying it passed. It runs lint (without `--fix`), `tsc --noEmit` and the API contract check, and ends with a list of what failed. CI (`contract-check.yml`) and the Vercel preview build run the same checks on every PR.
+- `npm test` runs the unit tests in `tests/`, which `scripts/check.sh` doesn't. CI does.
 - The contract check regenerates `src/types/api.generated.ts` from `../tallyo-backend/openapi.yaml`, so it needs the backend repo checked out next to this one (the script says when it skipped it). Regenerate that file with `npm run gen:api-types` rather than editing it by hand.
 - For UI changes, use the `verify` skill to run against a local backend and check the pages.
 - Before opening a PR, have a fresh subagent review the diff against `REVIEW.md` (for example with `/code-review`). Fix the findings that hold up, list the rest in the PR with the reason, and stop after one round.

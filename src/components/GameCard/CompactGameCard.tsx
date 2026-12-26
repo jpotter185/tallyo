@@ -2,6 +2,7 @@ import { Game } from "@/types/api-contract";
 import { dayFormatter, timeFormatter } from "@/lib/format/dateFormatter";
 import {
   isFinalGame,
+  isLiveDashboardGame,
   isScheduledGame,
   shouldShowGameChannel,
   shouldShowGameScore,
@@ -13,9 +14,16 @@ import CompactTeamCard from "../TeamCard/CompactTeamCard";
 interface GameCompactProps {
   game: Game;
   teamOrder: TeamOrder;
+  // Whether a game that hasn't started shows its day. A finished one always
+  // does.
+  showDay: boolean;
 }
 
-const CompactGameCard: React.FC<GameCompactProps> = ({ game, teamOrder }) => {
+const CompactGameCard: React.FC<GameCompactProps> = ({
+  game,
+  teamOrder,
+  showDay,
+}) => {
   const { left, right } = getGameSides(game, teamOrder);
   const winner = getWinnerId(game);
   const start = new Date(game.isoDate);
@@ -46,7 +54,8 @@ const CompactGameCard: React.FC<GameCompactProps> = ({ game, teamOrder }) => {
               {game.outs} {game.outs === 1 ? "Out" : "Outs"}
             </div>
           )}
-          {isFinalGame(game.gameStatus) && (
+          {(isFinalGame(game.gameStatus) ||
+            (showDay && !isLiveDashboardGame(game))) && (
             <div>{dayFormatter.format(start)}</div>
           )}
           {shouldShowGameChannel(game.gameStatus) && (

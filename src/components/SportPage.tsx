@@ -8,9 +8,16 @@ import GameList from "@/components/GameList";
 import Standings from "@/components/Standings";
 import DatePicker from "@/components/DatePicker";
 import SegmentedControl from "@/components/SegmentedControl";
-import WeekPicker, { SeasonWeek } from "@/components/WeekPicker";
+import BowlPicker from "@/components/BowlPicker";
+import WeekPicker from "@/components/WeekPicker";
 import { fetcher } from "@/lib/api/fetcher";
+import GameFilterMenu from "@/components/GameFilterMenu";
+import { useBowlSeason } from "@/components/hooks/useBowlSeason";
+import { useGameFilter } from "@/components/hooks/useGameFilter";
+import { getClosestIsoDate, isToday, parseLocalIsoDate } from "@/lib/gameDays";
+import { groupGames } from "@/lib/gameGroups";
 import { gamesRefreshInterval } from "@/lib/gameStatus";
+import { SeasonWeek, isSameWeek } from "@/lib/seasonWeeks";
 import {
   contextUrl,
   gamesUrl,
@@ -61,36 +68,6 @@ function toListedWeek(
 
 interface SportPageProps {
   league: LeagueId;
-}
-
-function toLocalIsoDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return [year, month, day].join("-");
-}
-
-function parseLocalIsoDate(date: string): Date {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
-
-function isToday(isoDate: string): boolean {
-  return isoDate === toLocalIsoDate(new Date());
-}
-
-function getClosestIsoDate(dates: string[]): string {
-  const todayIso = toLocalIsoDate(new Date());
-  if (dates.includes(todayIso)) {
-    return todayIso;
-  }
-  const now = Date.now();
-  return dates
-    .map((date) => ({
-      date,
-      diff: Math.abs(parseLocalIsoDate(date).getTime() - now),
-    }))
-    .sort((a, b) => a.diff - b.diff)[0].date;
 }
 
 export default function SportPage({ league }: SportPageProps) {
@@ -227,6 +204,36 @@ export default function SportPage({ league }: SportPageProps) {
   );
   const closestDate = dates.size > 0 ? getClosestIsoDate(dateOptions) : "";
 
+  const filter = useGameFilter(
+    league,
+    config,
+    games,
+    standings,
+    !!standingsError,
+  );
+  const applyFilter = filter?.apply ?? ((all: Game[]) => all);
+  const isBowlSeason =
+    !!pickedWeek && !!config?.seasonTypesByDay.has(pickedWeek.seasonType);
+  const bowls = useBowlSeason(
+    currentGamesUrl ?? "",
+    // Not the games of the week shown before, which stay up during loading.
+    isBowlSeason && loadedGames?.url === currentGamesUrl ? games : [],
+    config?.playoffRounds ?? [],
+    !!pickedWeek && !!currentWeek && isSameWeek(pickedWeek, currentWeek),
+    applyFilter,
+  );
+  // Going from the bowls to a week, all of the bowls would show until it loads.
+  const isStillBowls = !!loadedGames && loadedGames.url === bowls.url;
+  const groups = isBowlSeason
+    ? bowls.groups
+    : groupGames(applyFilter(isStillBowls ? [] : games));
+  // A day of bowls, or the playoff, is short enough to show whole.
+  const shownFilter = isBowlSeason && bowls.view !== "all" ? null : filter;
+  // A day picker already says which day it is, so games picked by day need
+  // headings only to split live games from the rest.
+  const isPickedByDay =
+    contextMode === "date" || (isBowlSeason && bowls.view === "day");
+
   return (
     <div className="bg-sky-50 dark:bg-neutral-800 border border-gray-500 divide-y divide-x divide-gray-500">
       <Header />
@@ -246,7 +253,16 @@ export default function SportPage({ league }: SportPageProps) {
         <div className="p-3">
           {isInitialized ? (
             <>
-              {pickedWeek && (
+              {pickedWeek && isBowlSeason && (
+                <BowlPicker
+                  league={config}
+                  season={pickedWeek}
+                  currentSeason={currentWeek}
+                  onSeasonChange={setPickedWeek}
+                  bowls={bowls}
+                />
+              )}
+              {pickedWeek && !isBowlSeason && (
                 <WeekPicker
                   league={config}
                   value={pickedWeek}
@@ -263,10 +279,13 @@ export default function SportPage({ league }: SportPageProps) {
                   onChange={setSelectedDate}
                 />
               )}
+              {shownFilter && <GameFilterMenu filter={shownFilter} />}
               <GameList
-                games={games}
+                groups={groups}
+                showTitles={!isPickedByDay || groups.length > 1}
+                showDay={isBowlSeason && bowls.view === "playoff"}
                 error={gamesError}
-                isLoading={isGamesLoading}
+                isLoading={isGamesLoading || !!shownFilter?.isLoading}
                 openGames={openGames}
                 toggleOpenGame={toggleGame}
                 league={config}

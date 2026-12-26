@@ -4,10 +4,13 @@ interface DatePickerProps {
   // Days with games as ISO dates, oldest first, with how each one reads.
   dates: Map<string, string>;
   value: string;
-  // The game day closest to today, and whether it is today.
-  closestDate: string;
+  // The game day closest to today, and whether it is today. Without one there's
+  // no button that goes to it.
+  closestDate?: string;
   isClosestToday: boolean;
   onChange: (date: string) => void;
+  // Where the back arrow goes from the first day. Without it, it's off there.
+  onBeforeFirst?: () => void;
 }
 
 const DatePicker: React.FC<DatePickerProps> = ({
@@ -16,6 +19,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
   closestDate,
   isClosestToday,
   onChange,
+  onBeforeFirst,
 }) => {
   const isoDates = Array.from(dates.keys());
   const position = isoDates.indexOf(value);
@@ -31,17 +35,19 @@ const DatePicker: React.FC<DatePickerProps> = ({
         value={value}
         minWidth="min-w-68"
         onChange={onChange}
-        onPrevious={previous ? () => onChange(previous) : undefined}
+        onPrevious={previous ? () => onChange(previous) : onBeforeFirst}
         onNext={next ? () => onChange(next) : undefined}
       />
-      <button
-        type="button"
-        disabled={value === closestDate}
-        onClick={() => onChange(closestDate)}
-        className="min-h-11 px-2 rounded-lg border border-gray-500 cursor-pointer touch-manipulation hover:bg-sky-100 dark:hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent"
-      >
-        {isClosestToday ? "Today" : "Closest day"}
-      </button>
+      {closestDate && (
+        <button
+          type="button"
+          disabled={value === closestDate}
+          onClick={() => onChange(closestDate)}
+          className="min-h-11 px-2 rounded-lg border border-gray-500 cursor-pointer touch-manipulation hover:bg-sky-100 dark:hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent"
+        >
+          {isClosestToday ? "Today" : "Closest day"}
+        </button>
+      )}
     </div>
   );
 };

@@ -667,6 +667,16 @@ function playersFor(game: SampleGame, side: Side): PlayerStatGroup[] {
 }
 
 export function sampleGameDetails(game: SampleGame): GameDetails {
+  if (game.state === "undecided") {
+    return {
+      gameId: game.id,
+      leaders: [],
+      seasonLeaders: [],
+      scoringPlays: [],
+      players: [],
+    };
+  }
+
   if (game.state === "upcoming" || game.state === "postponed") {
     const showLineup = game.profile === "baseball" && game.state === "upcoming";
     return {

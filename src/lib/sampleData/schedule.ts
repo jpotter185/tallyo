@@ -1,6 +1,13 @@
 import { CurrentContext, Game } from "@/types/api-contract";
 import { LeagueId, getLeagueConfigById } from "@/lib/leagues/leagueConfig";
-import { TODAY_STATES, gamesPerDay, sampleGame, toGame } from "./games";
+import { SAMPLE_BOWLS } from "./bowls";
+import {
+  SampleState,
+  TODAY_STATES,
+  gamesPerDay,
+  sampleGame,
+  toGame,
+} from "./games";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -17,12 +24,17 @@ const GAME_DAYS: Record<LeagueId, number[]> = {
   mls: [-49, -42, -35, 56, 63],
 };
 
-// Weekly leagues are always in this week of the regular season, which leaves
-// finished weeks before it and scheduled weeks after it.
-const CURRENT_WEEK = 10;
 const PRESEASON = 1;
 const REGULAR_SEASON = 2;
 const POSTSEASON = 3;
+
+// The NFL is always in week 10, which leaves finished weeks before it and
+// scheduled weeks after it. College football is always in bowl season, which
+// has a page of its own.
+const CURRENT_WEEKS: Record<LeagueId, { seasonType: number; week: number }> = {
+  nfl: { seasonType: REGULAR_SEASON, week: 10 },
+  cfb: { seasonType: POSTSEASON, week: 1 },
+};
 
 export function isWeeklyLeague(league: LeagueId): boolean {
   return getLeagueConfigById(league)?.contextMode === "season";
@@ -61,20 +73,82 @@ export function sampleGameDates(
   return (GAME_DAYS[league] ?? []).map((offset) => isoDateOf(today + offset));
 }
 
-export function sampleContext(now: Date, timeZone: string): CurrentContext {
+export function sampleContext(
+  league: LeagueId,
+  now: Date,
+  timeZone: string,
+): CurrentContext {
   const date = localIsoDate(now, timeZone);
   const [year, month] = date.split("-").map(Number);
   return {
     // A season is named for the year it starts, and runs into the next one.
     year: month >= 8 ? year : year - 1,
-    seasonType: REGULAR_SEASON,
-    week: CURRENT_WEEK,
+    ...(CURRENT_WEEKS[league] ?? CURRENT_WEEKS.nfl),
     date,
   };
 }
 
 const roundToHalfHour = (time: number) =>
   Math.round(time / (HOUR_MS / 2)) * (HOUR_MS / 2);
+
+// Weeks counted from the season's first, preseason included.
+function weekPosition(
+  league: LeagueId,
+  seasonType: number,
+  week: number,
+): number {
+  const preseason = weeksIn(league, PRESEASON);
+  return seasonType === POSTSEASON
+    ? preseason + weeksIn(league, REGULAR_SEASON) + week
+    : seasonType === REGULAR_SEASON
+      ? preseason + week
+      : week;
+}
+
+// A whole college postseason. This season's has games over, under way and to
+// come today, and other seasons' are the same days in another year.
+function bowlGames(
+  league: LeagueId,
+  year: number,
+  weeksFromNow: number,
+  today: number,
+  now: Date,
+): Game[] {
+  const days = Array.from(new Set(SAMPLE_BOWLS.map(({ day }) => day)));
+  return SAMPLE_BOWLS.map(({ name, day, todayGame, undecided }, index) => {
+    const dayIndex = days.indexOf(day);
+    const order = SAMPLE_BOWLS.slice(0, index).filter(
+      (bowl) => bowl.day === day,
+    ).length;
+    const isCurrent = weeksFromNow === 0;
+    const isPast = isCurrent ? day < 0 : weeksFromNow < 0;
+    const state: SampleState =
+      isCurrent && todayGame
+        ? todayGame.state
+        : isPast
+          ? "final"
+          : undecided
+            ? "undecided"
+            : "upcoming";
+    const start =
+      isCurrent && todayGame
+        ? new Date(
+            roundToHalfHour(now.getTime() + todayGame.hoursFromNow * HOUR_MS),
+          )
+        : new Date(
+            `${isoDateOf(today + weeksFromNow * 7 + day)}T${17 + order}:00:00Z`,
+          );
+    const game = sampleGame({
+      league,
+      state,
+      // Past every number that otherGames gives to a week.
+      day: (year % 100) * 1000 + 100 + dayIndex,
+      // Starts at another slot each day, because one team is always in the first.
+      slot: (dayIndex + order) % gamesPerDay(league),
+    });
+    return toGame(game, start, name);
+  });
+}
 
 // Today's games (this week's, for weekly leagues): some over, some under way
 // and some still to come, whatever time it is now.
@@ -136,21 +210,20 @@ export function sampleGamesInWeek(
   now: Date,
   timeZone: string,
 ): Game[] {
-  const current = sampleContext(now, timeZone);
-  // Weeks counted from the season's first, preseason included.
-  const preseason = weeksIn(league, PRESEASON);
-  const position =
-    seasonType === POSTSEASON
-      ? preseason + weeksIn(league, REGULAR_SEASON) + week
-      : seasonType === REGULAR_SEASON
-        ? preseason + week
-        : week;
+  const current = sampleContext(league, now, timeZone);
+  const position = weekPosition(league, seasonType, week);
   const weeksFromNow =
-    position - (preseason + CURRENT_WEEK) + (year - current.year) * 52;
+    position -
+    weekPosition(league, current.seasonType, current.week) +
+    (year - current.year) * 52;
+  const today = dayNumber(current.date);
+  const { seasonTypesByDay } = getLeagueConfigById(league) ?? {};
+  if (seasonTypesByDay?.has(String(seasonType))) {
+    return bowlGames(league, year, weeksFromNow, today, now);
+  }
   if (weeksFromNow === 0) {
     return currentGames(league, now);
   }
-  const today = dayNumber(current.date);
   return otherGames(
     league,
     (year % 100) * 1000 + position,
@@ -165,7 +238,7 @@ export function sampleCurrentGames(
   now: Date,
   timeZone: string,
 ): Game[] {
-  const context = sampleContext(now, timeZone);
+  const context = sampleContext(league, now, timeZone);
   return isWeeklyLeague(league)
     ? sampleGamesInWeek(league, context, now, timeZone)
     : sampleGamesOnDate(league, context.date, now, timeZone);

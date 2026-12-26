@@ -5,6 +5,7 @@ import {
   isFinalGame,
   isLiveDashboardGame,
 } from "./gameStatus";
+import { PlayoffRound } from "./leagues/leagueConfig";
 
 export interface GameGroup {
   title: string;
@@ -84,4 +85,32 @@ export function groupGames(games: Game[], now = Date.now()): GameGroup[] {
     ...groupByDay(upcoming, now),
     { title: "Earlier results", games: earlier },
   ].filter((group) => group.games.length > 0);
+}
+
+// Splits a playoff into its rounds and leaves out every game that isn't part of
+// it. The round being played comes first, then the ones to come, then finished
+// ones, newest first. A playoff that's over stays in the order it was played.
+export function groupByRound(
+  games: Game[],
+  rounds: PlayoffRound[],
+): GameGroup[] {
+  const byStart = [...games].sort((a, b) => startOf(a) - startOf(b));
+  const groups = rounds
+    .map(({ title, headline }) => ({
+      title,
+      games: byStart.filter((game) => headline.test(game.headline ?? "")),
+    }))
+    .filter((group) => group.games.length > 0);
+  const isOver = (group: GameGroup) =>
+    group.games.every(
+      ({ gameStatus }) =>
+        isFinalGame(gameStatus) || isCalledOffGame(gameStatus),
+    );
+  if (groups.every(isOver)) {
+    return groups;
+  }
+  return [
+    ...groups.filter((group) => !isOver(group)),
+    ...groups.filter(isOver).reverse(),
+  ];
 }

@@ -70,7 +70,7 @@ export function sampleBackendResponse(
     case "/api/v1/standings":
       return Response.json(sampleStandings(league));
     case "/api/v1/games/context":
-      return Response.json(sampleContext(now, timeZone));
+      return Response.json(sampleContext(league, now, timeZone));
     case "/api/v1/games/dates":
       return Response.json(sampleGameDates(league, now, timeZone));
     case "/api/v1/games/current":
@@ -78,7 +78,7 @@ export function sampleBackendResponse(
         gamesPage(sampleCurrentGames(league, now, timeZone)),
       );
     case "/api/v1/games": {
-      const current = sampleContext(now, timeZone);
+      const current = sampleContext(league, now, timeZone);
       return Response.json(
         gamesPage(
           isWeeklyLeague(league)

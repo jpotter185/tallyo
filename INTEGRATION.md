@@ -34,7 +34,7 @@ contract.
 
 | Frontend route (Next) | Backend endpoint | Notes |
 |---|---|---|
-| `GET /api/games` | `GET /api/v1/games` | Forwards `league`, `year`, `seasonType`, `week`, `date`; unwraps `PageResponse` to `content` |
+| `GET /api/games` | `GET /api/v1/games` | Forwards `league`, `year`, `seasonType`, `week`, `date`, and asks for up to 300 games; unwraps `PageResponse` to `content` |
 | `GET /api/games/current` | `GET /api/v1/games/current` | Backend resolves "current" year/seasonType/week/date via `CalendarService` |
 | `GET /api/games/{id}/details` | `GET /api/v1/games/{gameId}/details` | Stat leaders + scoring plays, persisted from ESPN summary ingestion; `seasonLeaders` until the game starts |
 | `GET /api/context` | `GET /api/v1/games/context` or `/api/v1/games/dates` | `mode=season` → `/context`; `mode=date` → `/dates` |
@@ -88,7 +88,8 @@ that flow backend → frontend at runtime:
   `supportsOdds`, `supportsLiveDetails`) plus the ESPN path segment.
 - `GET /api/v1/leagues` serializes the enum to `LeagueMetadata[]`; the frontend
   merges it with local `UI_PRESETS` (season-type labels, week counts, year
-  options — nfl/cfb only) and `DEFAULT_LEAGUE_METADATA` fallbacks in
+  options, college football's by-day postseason, playoff rounds and conference
+  names — nfl/cfb only) and `DEFAULT_LEAGUE_METADATA` fallbacks in
   `src/lib/leagues/leagueConfig.ts`.
 - The backend flags are **authoritative** — the old client-side force-enable of
   NHL/MLS standings is gone; those leagues now report `supportsStandings=true`
@@ -160,7 +161,8 @@ frontend interval (10s).
 - **Frontend:** Vercel, `https://tallyo.us`.
 - **Vercel previews:** no backend. When Vercel's own `VERCEL_ENV` is `preview`,
   `backendProxy.ts` answers from `src/lib/sampleData/` instead, with dates
-  relative to today, and `layout.tsx` shows a banner saying so. Anything else,
+  relative to today, and `layout.tsx` shows a banner saying so. College football
+  is always in bowl season there, and the NFL in week 10. Anything else,
   including a missing value, calls the backend. This needs "Enable access to
   System Environment Variables" to be ticked in the Vercel project. To see it
   locally, run `VERCEL_ENV=preview npm run dev`.
