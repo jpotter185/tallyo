@@ -43,11 +43,12 @@ const WeekPicker: React.FC<WeekPickerProps> = ({
   const next = position >= 0 ? allWeeks[position + 1] : undefined;
 
   const weeks = weekNumbers(league.numberOfWeeks.get(value.seasonType) ?? 1);
+  // "2026 Post", short enough to sit beside the week on a phone.
   const seasons = new Map<string, string>(
     league.yearOptions.flatMap((year) =>
       seasonTypes.map((seasonType): [string, string] => [
         `${year}:${seasonType}`,
-        `${year} ${league.seasonTypes.get(seasonType)?.replace(" Season", "")}`,
+        `${year} ${league.seasonTypes.get(seasonType)?.replace(/ ?season$/i, "")}`,
       ]),
     ),
   );

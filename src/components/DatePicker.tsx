@@ -29,7 +29,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
         options={isoDates}
         displayMap={dates}
         value={value}
-        minWidth="min-w-66"
+        minWidth="min-w-68"
         onChange={onChange}
         onPrevious={previous ? () => onChange(previous) : undefined}
         onNext={next ? () => onChange(next) : undefined}
@@ -38,7 +38,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
         type="button"
         disabled={value === closestDate}
         onClick={() => onChange(closestDate)}
-        className="min-h-11 px-3 rounded-lg border border-gray-500 cursor-pointer touch-manipulation hover:bg-sky-100 dark:hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent"
+        className="min-h-11 px-2 rounded-lg border border-gray-500 cursor-pointer touch-manipulation hover:bg-sky-100 dark:hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent"
       >
         {isClosestToday ? "Today" : "Closest day"}
       </button>
