@@ -153,11 +153,11 @@ const DEFAULT_LEAGUE_METADATA: LeagueMetadata[] = [
 
 // ESPN names the round before or after the bowl, and has shortened the playoff's
 // name in some years: "College Football Playoff Quarterfinal at the Rose Bowl",
-// "Goodyear Cotton Bowl Classic - CFP Semifinal". The FCS championship shares
+// "Goodyear Cotton Bowl Classic - CFP Semifinal" and, once, "CFB Semifinal". The FCS championship shares
 // the postseason but isn't part of this playoff.
 const collegePlayoffRound = (title: string, round: string): PlayoffRound => ({
   title,
-  headline: new RegExp(`(College Football Playoff|CFP) ${round}`, "i"),
+  headline: new RegExp(`(College Football Playoff|CFP|CFB) ${round}`, "i"),
 });
 
 interface LeaguePreset {

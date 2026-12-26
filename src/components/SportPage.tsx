@@ -15,7 +15,7 @@ import { useBowlSeason } from "@/components/hooks/useBowlSeason";
 import { getClosestIsoDate, isToday, parseLocalIsoDate } from "@/lib/gameDays";
 import { groupGames } from "@/lib/gameGroups";
 import { gamesRefreshInterval } from "@/lib/gameStatus";
-import { SeasonWeek } from "@/lib/seasonWeeks";
+import { SeasonWeek, isSameWeek } from "@/lib/seasonWeeks";
 import {
   contextUrl,
   gamesUrl,
@@ -209,6 +209,7 @@ export default function SportPage({ league }: SportPageProps) {
     // Not the games of the week shown before, which stay up during loading.
     isBowlSeason && loadedGames?.url === currentGamesUrl ? games : [],
     config?.playoffRounds ?? [],
+    !!pickedWeek && !!currentWeek && isSameWeek(pickedWeek, currentWeek),
   );
   // Going from the bowls to a week, all of the bowls would show until it loads.
   const isStillBowls = !!loadedGames && loadedGames.url === bowls.url;

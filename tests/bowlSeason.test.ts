@@ -76,6 +76,15 @@ test("a game still going after midnight keeps the page on its day", () => {
   assert.equal(getOpeningDay(games, now), "2026-12-30");
 });
 
+test("a game stuck without a result doesn't hold the page on its day", () => {
+  const games = [
+    game("2026-12-15T22:30:00Z", "STATUS_SUSPENDED"),
+    final("2026-12-26T17:00:00Z"),
+  ];
+  const now = Date.parse("2026-12-26T23:00:00Z");
+  assert.equal(getOpeningDay(games, now), "2026-12-26");
+});
+
 test("without games there is no day to open on", () => {
   assert.equal(getOpeningDay([]), undefined);
 });
@@ -92,6 +101,7 @@ test("rounds are found in every wording ESPN has used", () => {
     ],
     Semifinals: [
       "Capital One Orange Bowl - CFP Semifinal",
+      "Rose Bowl Game Presented by Northwestern Mutual - CFB Semifinal",
       "CFP Semifinal at the Rose Bowl Game Pres. by Prudential",
       "College Football Playoff Semifinal at the Allstate Sugar Bowl",
     ],

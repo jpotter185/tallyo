@@ -41,15 +41,22 @@ export function listGameDays(games: Game[]): string[] {
   return Array.from(new Set(games.map(gameDayOf))).sort();
 }
 
-// The day to open a list of games on: the one with a game under way, which is
-// yesterday's when a late game runs past midnight, or else the closest to
-// today. Undefined when there are no games.
+const LATE_GAME_MS = 24 * 60 * 60 * 1000;
+
+// The day to open the season being played on: the one with a game under way,
+// which is yesterday's when a late game runs past midnight, or else the closest
+// to today. A game that's stuck without a result for longer than a day doesn't
+// count as under way. Undefined when there are no games.
 export function getOpeningDay(
   games: Game[],
   now = Date.now(),
 ): string | undefined {
   const liveDays = listGameDays(
-    games.filter((game) => isLiveDashboardGame(game)),
+    games.filter(
+      (game) =>
+        isLiveDashboardGame(game) &&
+        now - new Date(game.isoDate).getTime() < LATE_GAME_MS,
+    ),
   );
   if (liveDays.length > 0) {
     return liveDays[0];

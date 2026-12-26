@@ -21,18 +21,24 @@ export interface BowlSeason {
 }
 
 // Which games to show of a postseason that is all one week. The url tells one
-// season from another. Games are empty until that season's have loaded.
+// season from another. Games are empty until that season's have loaded. The season
+// being played opens on today, and any other on its first day.
 export function useBowlSeason(
   url: string,
   games: Game[],
   rounds: PlayoffRound[],
+  isCurrent: boolean,
 ): BowlSeason {
   const [pickedView, setView] = useState<BowlView>("day");
   const [picked, setPicked] = useState({ url: "", day: "" });
 
   const days = listGameDays(games);
   const needsDay = picked.url !== url || !days.includes(picked.day);
-  const openingDay = needsDay ? getOpeningDay(games) : undefined;
+  const openingDay = !needsDay
+    ? undefined
+    : isCurrent
+      ? getOpeningDay(games)
+      : days[0];
   // Picked once, when a season's games first load, so the page doesn't move to
   // another day by itself when a game starts or ends.
   if (openingDay) {
