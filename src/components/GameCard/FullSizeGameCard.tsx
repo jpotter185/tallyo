@@ -231,24 +231,26 @@ const FullSizeGameCard: React.FC<GameProps> = ({
               key={`${group.teamId}-${group.category}`}
               className="border rounded overflow-x-auto"
             >
-              <table className="w-full text-xs whitespace-nowrap">
+              {/* The cells draw the lines, since shared table borders can come
+                  out doubled under the headings in Safari. */}
+              <table className="w-full border-separate border-spacing-0 text-xs whitespace-nowrap">
                 <thead>
-                  <tr className="font-semibold border-b">
-                    <th className="sticky left-0 bg-neutral-300 dark:bg-neutral-700 p-1 text-left">
+                  <tr className="font-semibold">
+                    <th className="sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-b p-1 text-left">
                       {categoryTitle(group.category)}
                     </th>
                     {group.labels.map((label) => (
-                      <th key={label} className="p-1 text-right">
+                      <th key={label} className="border-b p-1 text-right">
                         {label}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody>
                   {group.players.map((player) => (
-                    <tr key={player.playerId}>
+                    <tr key={player.playerId} className="group">
                       <td
-                        className={`sticky left-0 bg-neutral-300 dark:bg-neutral-700 p-1 text-left ${
+                        className={`sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-b group-last:border-b-0 p-1 text-left ${
                           player.starter === false ? "pl-4" : ""
                         }`}
                       >
@@ -256,7 +258,10 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                         <span className="opacity-70">{player.position}</span>
                       </td>
                       {player.stats.map((value, index) => (
-                        <td key={index} className="p-1 text-right">
+                        <td
+                          key={index}
+                          className="border-b group-last:border-b-0 p-1 text-right"
+                        >
                           {value}
                         </td>
                       ))}

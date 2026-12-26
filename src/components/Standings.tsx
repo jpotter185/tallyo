@@ -621,7 +621,9 @@ const Standings: React.FC<StandingsProps> = ({
 
               return (
                 <div key={section.key} className="overflow-x-auto pb-3">
-                  <table className="w-full whitespace-nowrap text-sm md:text-base">
+                  {/* The cells draw the lines, since shared table borders can
+                      come out doubled under the headings in Safari. */}
+                  <table className="w-full border-separate border-spacing-0 whitespace-nowrap text-sm md:text-base">
                     {section.title && (
                       <caption className="p-1.5 text-left font-bold">
                         <span className="sticky left-1.5 inline-block">
@@ -630,7 +632,7 @@ const Standings: React.FC<StandingsProps> = ({
                       </caption>
                     )}
                     <thead>
-                      <tr className="border-b border-gray-500">
+                      <tr>
                         {profile.columns.map((col) => {
                           const isSorted = sortState?.columnId === col.id;
                           return (
@@ -644,7 +646,7 @@ const Standings: React.FC<StandingsProps> = ({
                                     : "ascending"
                                   : undefined
                               }
-                              className={`px-1.5 md:whitespace-normal ${
+                              className={`border-b border-gray-500 px-1.5 md:whitespace-normal ${
                                 col.sticky
                                   ? "sticky left-0 z-20 bg-sky-50 dark:bg-neutral-800 text-left"
                                   : "text-right"
@@ -676,14 +678,12 @@ const Standings: React.FC<StandingsProps> = ({
                       {getSortedRows(section.rows, scopeKey).map((row) => (
                         <tr
                           key={row.team.id}
-                          className={`border-b border-gray-300 dark:border-gray-500 ${
-                            row.isEmphasized ? "font-medium" : ""
-                          }`}
+                          className={row.isEmphasized ? "font-medium" : ""}
                         >
                           {profile.columns.map((col) => (
                             <td
                               key={col.id}
-                              className={`h-11 px-1.5 ${
+                              className={`h-11 border-b border-gray-300 dark:border-gray-500 px-1.5 ${
                                 col.sticky
                                   ? "sticky left-0 z-10 bg-sky-50 dark:bg-neutral-800"
                                   : "text-right tabular-nums"
