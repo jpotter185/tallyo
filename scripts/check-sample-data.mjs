@@ -148,6 +148,14 @@ await withApp({ VERCEL_ENV: "preview", BACKEND_URL: "" }, async () => {
       } else if (game.gameStatus !== "STATUS_POSTPONED") {
         assert.equal(details.seasonLeaders.length, 0, `${game.id} has started`);
       }
+      // A table has the team's total once the game has started, never on a lineup.
+      for (const { category, labels, totals } of details.players) {
+        assert.equal(
+          totals?.length,
+          isUpcoming ? undefined : labels.length,
+          `${game.id} ${category} totals`,
+        );
+      }
       const last = details.scoringPlays.at(-1);
       if (last?.homeScore != null) {
         assert.equal(String(last.homeScore), game.homeScore);

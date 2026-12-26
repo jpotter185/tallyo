@@ -39,6 +39,9 @@ function average(total: number, count: number, digits = 1): string {
   return count > 0 ? (total / count).toFixed(digits) : (0).toFixed(digits);
 }
 
+const sumOf = <T>(items: T[], value: (item: T) => number): number =>
+  items.reduce((sum, item) => sum + value(item), 0);
+
 function statRandom(game: SampleGame, side: Side): Random {
   return seededRandom(`${game.id}:${side}:stats`);
 }
@@ -93,6 +96,8 @@ function footballBox(game: SampleGame, side: Side) {
   return {
     receivers,
     backs,
+    // College counts sacks as rushing, so its passing table leaves them out.
+    sacksTaken: game.league === "nfl" ? { count: 1, yards: 7 } : null,
     defenders,
     completions,
     attempts: receivers.reduce((sum, r) => sum + r.targets, 0),
@@ -113,15 +118,19 @@ function footballTeamStats(game: SampleGame, side: Side) {
   const rushingDowns = Math.round(box.carries * 0.25);
   // Both sides' possession has to add up, so it comes from one seed.
   const minutes = Math.round(60 * progress(game));
+  const netPassingYards = box.passingYards - (box.sacksTaken?.yards ?? 0);
   const awayMinutes = Math.round(
     minutes * (0.42 + seededRandom(`${game.id}:clock`).next() * 0.16),
   );
   return {
     possessionTime: `${side === "away" ? awayMinutes : minutes - awayMinutes}:00`,
     totalDrives: String(Math.max(2, Math.round(11 * progress(game)))),
-    totalYards: String(box.passingYards + box.rushingYards),
-    netPassingYards: String(box.passingYards),
-    yardsPerPass: average(box.passingYards, box.attempts),
+    totalYards: String(netPassingYards + box.rushingYards),
+    netPassingYards: String(netPassingYards),
+    yardsPerPass: average(
+      netPassingYards,
+      box.attempts + (box.sacksTaken?.count ?? 0),
+    ),
     rushingYards: String(box.rushingYards),
     yardsPerRushAttempt: average(box.rushingYards, box.carries),
     turnovers: String(box.interceptions),
@@ -145,11 +154,25 @@ function footballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
     category: string,
     labels: string[],
     players: PlayerStatLine[],
-  ) => ({ teamId, category, labels, players });
+    totals: (string | number)[],
+  ) => ({ teamId, category, labels, players, totals: totals.map(String) });
+  const { sacksTaken, backs, receivers, defenders } = box;
+  const defensiveSacks = sumOf(defenders, ({ sacks }) => sacks);
+  const isNfl = game.league === "nfl";
+  const kicking = [
+    `${box.fieldGoals}/${box.fieldGoals}`,
+    box.fieldGoals > 0 ? "100.0" : "0.0",
+    box.fieldGoals > 0 ? 44 : 0,
+    `${box.extraPoints}/${box.extraPoints}`,
+    box.fieldGoals * 3 + box.extraPoints,
+  ];
   return [
     group(
       "passing",
-      ["C/ATT", "YDS", "AVG", "TD", "INT", "SACKS", "RTG"],
+      [
+        ...["C/ATT", "YDS", "AVG", "TD", "INT"],
+        ...(sacksTaken ? ["SACKS", "QBR", "RTG"] : ["QBR"]),
+      ],
       [
         line(teamId, FOOTBALL.quarterback, [
           `${box.completions}/${box.attempts}`,
@@ -157,9 +180,20 @@ function footballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
           average(box.passingYards, box.attempts),
           box.passingTouchdowns,
           box.interceptions,
-          "1-7",
-          "98.6",
+          ...(sacksTaken
+            ? [`${sacksTaken.count}-${sacksTaken.yards}`, "71.4", "98.6"]
+            : ["71.4"]),
         ]),
+      ],
+      [
+        `${box.completions}/${box.attempts}`,
+        box.passingYards - (sacksTaken?.yards ?? 0),
+        average(box.passingYards, box.attempts),
+        box.passingTouchdowns,
+        box.interceptions,
+        ...(sacksTaken
+          ? [`${sacksTaken.count}-${sacksTaken.yards}`, "--", "98.6"]
+          : ["--"]),
       ],
     ),
     group(
@@ -174,10 +208,17 @@ function footballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
           back.long,
         ]),
       ),
+      [
+        box.carries,
+        box.rushingYards,
+        average(box.rushingYards, box.carries),
+        sumOf(backs, ({ touchdowns }) => touchdowns),
+        Math.max(...backs.map(({ long }) => long)),
+      ],
     ),
     group(
       "receiving",
-      ["REC", "YDS", "AVG", "TD", "LONG", "TGTS"],
+      [...["REC", "YDS", "AVG", "TD", "LONG"], ...(isNfl ? ["TGTS"] : [])],
       box.receivers.map((receiver) =>
         line(teamId, receiver.number, [
           receiver.catches,
@@ -185,13 +226,24 @@ function footballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
           average(receiver.yards, receiver.catches),
           receiver.touchdowns,
           receiver.long,
-          receiver.targets,
+          ...(isNfl ? [receiver.targets] : []),
         ]),
       ),
+      [
+        box.completions,
+        box.passingYards,
+        average(box.passingYards, box.completions),
+        box.passingTouchdowns,
+        Math.max(...receivers.map(({ long }) => long)),
+        ...(isNfl ? [box.attempts] : []),
+      ],
     ),
     group(
       "defensive",
-      ["TOT", "SOLO", "SACKS", "TFL", "PD", "QB HTS", "TD"],
+      [
+        ...["TOT", "SOLO", "SACKS", "TFL", "PD"],
+        ...[isNfl ? "QB HTS" : "QB HUR", "TD"],
+      ],
       box.defenders.map((defender) =>
         line(teamId, defender.number, [
           defender.tackles,
@@ -203,19 +255,22 @@ function footballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
           0,
         ]),
       ),
+      [
+        sumOf(defenders, ({ tackles }) => tackles),
+        sumOf(defenders, ({ tackles }) => Math.ceil(tackles * 0.6)),
+        defensiveSacks,
+        defensiveSacks,
+        0,
+        defensiveSacks,
+        0,
+      ],
     ),
+    // One kicker, so the team's line is the same.
     group(
       "kicking",
       ["FG", "PCT", "LONG", "XP", "PTS"],
-      [
-        line(teamId, FOOTBALL.kicker, [
-          `${box.fieldGoals}/${box.fieldGoals}`,
-          box.fieldGoals > 0 ? "100.0" : "0.0",
-          box.fieldGoals > 0 ? 44 : 0,
-          `${box.extraPoints}/${box.extraPoints}`,
-          box.fieldGoals * 3 + box.extraPoints,
-        ]),
-      ],
+      [line(teamId, FOOTBALL.kicker, kicking)],
+      kicking,
     ),
   ];
 }
@@ -486,12 +541,31 @@ function baseballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
   );
   const innings = game.moment?.period ?? 9;
   const relievers = innings > 6 ? 2 : 0;
+  const batters = baseballBox(game, side);
+  const batted = (stat: BatterStat) => sumOf(batters, (batter) => batter[stat]);
+  const starterWalks = random.int(0, 3);
+  const strikeouts = [
+    random.int(2, 9),
+    ...PITCHERS.slice(1, 1 + relievers).map(() => random.int(0, 3)),
+  ];
   return [
     {
       teamId,
       category: "batting",
       labels: ["H-AB", "AB", "R", "H", "RBI", "HR", "BB", "K", "#P", "AVG"],
-      players: baseballBox(game, side).map((stats) =>
+      totals: [
+        `${batted("hits")}-${batted("atBats")}`,
+        batted("atBats"),
+        batted("runs"),
+        batted("hits"),
+        batted("rbis"),
+        batted("homeRuns"),
+        batted("walks"),
+        batted("strikeouts"),
+        batted("atBats") * 4,
+        "",
+      ].map(String),
+      players: batters.map((stats) =>
         batter(teamId, stats.number, [
           `${stats.hits}-${stats.atBats}`,
           stats.atBats,
@@ -510,6 +584,17 @@ function baseballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
       teamId,
       category: "pitching",
       labels: ["IP", "H", "R", "ER", "BB", "K", "HR", "PC-ST", "ERA"],
+      totals: [
+        `${innings}.0`,
+        hitsAllowed,
+        allowed,
+        allowed,
+        starterWalks,
+        sumOf(strikeouts, (count) => count),
+        0,
+        relievers ? "116-75" : "88-57",
+        "",
+      ].map(String),
       // The starter carries the damage, and relievers take the late innings.
       players: PITCHERS.slice(0, 1 + relievers).map((number, index) => ({
         ...line(
@@ -521,13 +606,13 @@ function baseballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
                 hitsAllowed,
                 allowed,
                 allowed,
-                random.int(0, 3),
-                random.int(2, 9),
+                starterWalks,
+                strikeouts[index],
                 0,
                 "88-57",
                 "3.42",
               ]
-            : ["1.0", 0, 0, 0, 0, random.int(0, 3), 0, "14-9", "2.87"],
+            : ["1.0", 0, 0, 0, 0, strikeouts[index], 0, "14-9", "2.87"],
         ),
         position: "P",
         batOrder: 0,

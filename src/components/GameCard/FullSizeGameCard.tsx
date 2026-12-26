@@ -25,6 +25,33 @@ const categoryTitle = (category: string): string =>
 // wrap rather than cover the numbers.
 const nameClass = "block w-max max-w-[45vw] whitespace-normal break-words";
 
+// The team's line under a table's players, with ESPN's totals as they come, since
+// what counts differs by league (sacks lower passing yards in the NFL and rushing
+// yards in college). A table without them has no line. It draws the line above
+// itself, since the last player has none.
+const TotalRow: React.FC<{ totals?: string[] }> = ({ totals }) =>
+  !!totals?.length && (
+    <tfoot>
+      <tr className="font-semibold">
+        {/* Not "Team", which some college tables list as a player. */}
+        <th
+          scope="row"
+          className="sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-t-2 px-1.5 py-2 text-left"
+        >
+          Total
+        </th>
+        {totals.map((value, index) => (
+          <td
+            key={index}
+            className="border-t-2 px-1.5 py-2 text-right tabular-nums"
+          >
+            {value}
+          </td>
+        ))}
+      </tr>
+    </tfoot>
+  );
+
 interface GameProps {
   game: Game;
   leaders: Map<string, StatLeader>;
@@ -287,6 +314,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                     </tr>
                   ))}
                 </tbody>
+                <TotalRow totals={group.totals} />
               </table>
             </div>
           ))}
