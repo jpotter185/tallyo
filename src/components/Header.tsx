@@ -72,7 +72,7 @@ const Header: React.FC = () => {
               ref={isCurrent ? currentTabRef : undefined}
               href={link.href}
               aria-current={isCurrent ? "page" : undefined}
-              className={`flex min-h-11 shrink-0 items-center px-3 font-medium touch-manipulation transition-colors duration-200 ${
+              className={`flex min-h-11 shrink-0 items-center px-3 font-medium touch-manipulation transition-colors duration-200 focus-visible:-outline-offset-2 ${
                 isCurrent
                   ? "bg-sky-900 text-white dark:bg-sky-200 dark:text-gray-900"
                   : "hover:bg-sky-300 dark:hover:bg-neutral-700"

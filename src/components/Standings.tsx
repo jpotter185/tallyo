@@ -581,7 +581,7 @@ const Standings: React.FC<StandingsProps> = ({
           <div key={standing.groupName}>
             <CollapsableSection
               title={standing.groupName}
-              isOpen={openStandings[standing.groupName]}
+              isOpen={!!openStandings[standing.groupName]}
               onToggle={() => toggleOpenStandings(standing.groupName)}
             />
 

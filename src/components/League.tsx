@@ -8,6 +8,7 @@ import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 
 interface LeagueProps {
   games: Game[];
+  error?: Error;
   leagueName: string;
   isOpen: boolean;
   setIsOpen: Dispatch<SetStateAction<boolean>>;
@@ -33,6 +34,7 @@ interface LeagueProps {
 const League: React.FC<LeagueProps> = ({
   leagueName,
   games,
+  error,
   isOpen,
   setIsOpen,
   week,
@@ -122,6 +124,13 @@ const League: React.FC<LeagueProps> = ({
                 Updating games...
               </div>
             )}
+            {error && (
+              <div role="alert" className="py-1">
+                {games.length > 0
+                  ? "Couldn't update these games, so the scores may be old."
+                  : "Couldn't load games."}
+              </div>
+            )}
             {games && games.length > 0 ? (
               <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 p-2">
                 {games.map((game) => {
@@ -136,7 +145,7 @@ const League: React.FC<LeagueProps> = ({
                   );
                 })}
               </div>
-            ) : isLoading ? null : (
+            ) : isLoading || error ? null : (
               <div>No games match filter</div>
             )}
           </div>
