@@ -28,8 +28,10 @@ const GameCard: React.FC<GameProps> = ({
   const [isTeamStatsOpen, setIsTeamStatsOpen] = useState(false);
   const [isPlayersOpen, setIsPlayersOpen] = useState(false);
 
+  // The compact card shows none of this. Football box scores make it about
+  // 20 KB, and a college Saturday has 30 or more live cards polling at once.
   const { data: details } = useSWR<GameDetails>(
-    gameDetailsUrl(game.id),
+    isOpen ? gameDetailsUrl(game.id) : null,
     fetcher,
     shouldPollGameStats(game.gameStatus)
       ? { refreshInterval: 10000 }
