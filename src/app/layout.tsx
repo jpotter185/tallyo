@@ -1,6 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { isSampleDataEnabled } from "@/lib/sampleData/enabled";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -28,6 +29,11 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        {isSampleDataEnabled() && (
+          <div className="bg-amber-200 p-1 text-center font-mono text-sm text-gray-900">
+            Preview with sample data, not real scores
+          </div>
+        )}
         {children}
         <Analytics />
       </body>

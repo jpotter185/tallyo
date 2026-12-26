@@ -41,3 +41,9 @@ jobs:
         run: |
           npm run lint
           npx tsc --noEmit
+
+      # Builds without VERCEL_ENV, like any build outside Vercel.
+      - name: Check sample data stays in previews
+        run: |
+          npm run build
+          npm run check:sample-data
