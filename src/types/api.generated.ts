@@ -187,6 +187,7 @@ export interface components {
       category: string;
       labels: string[];
       players: components["schemas"]["PlayerStatLine"][];
+      totals?: string[];
     };
     GameDetails: {
       gameId: string;
