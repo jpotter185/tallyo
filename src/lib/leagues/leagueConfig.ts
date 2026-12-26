@@ -8,6 +8,15 @@ import {
 
 export type LeagueId = string;
 export type LeagueContextMode = "season" | "date";
+export type TeamOrder = "away-left" | "home-left";
+export type StandingsLayout = "nfl" | "nhl" | "mlb" | "mls" | "default";
+// gamePeriod is the game's own period text (like "Final/SO"), which tells a
+// shootout from a second overtime when both arrive as period 5.
+export type PeriodLabel = (
+  period?: number | null,
+  clock?: string,
+  gamePeriod?: string,
+) => string;
 
 export interface LeagueRuntimeConfig {
   id: LeagueId;
@@ -17,7 +26,7 @@ export interface LeagueRuntimeConfig {
   supportsOdds: boolean;
   supportsLiveDetails: boolean;
   supportsPlayerStats: boolean;
-  teamOrder: "away-left" | "home-left";
+  teamOrder: TeamOrder;
   showInHeader: boolean;
   showInDashboard: boolean;
   contextMode: LeagueContextMode;
@@ -26,6 +35,9 @@ export interface LeagueRuntimeConfig {
   numberOfWeeks: Map<string, number>;
   yearOptions: string[];
   statsToDisplay: Map<string, string>;
+  standingsLayout: StandingsLayout;
+  showTimeouts: boolean;
+  scoringPlayPeriodLabel: PeriodLabel;
 }
 
 const LEAGUE_ID_REGEX = /^[a-z0-9_-]+$/;
@@ -171,6 +183,68 @@ const EMPTY_PRESET = {
   yearOptions: [] as string[],
 };
 
+// Standings columns and grouping differ by league; leagues not listed here
+// get the generic layout.
+const STANDINGS_LAYOUTS: Record<string, StandingsLayout> = {
+  nfl: "nfl",
+  nhl: "nhl",
+  mlb: "mlb",
+  mls: "mls",
+};
+
+function ordinal(value: number): string {
+  const suffix =
+    value % 10 === 1 && value % 100 !== 11
+      ? "st"
+      : value % 10 === 2 && value % 100 !== 12
+        ? "nd"
+        : value % 10 === 3 && value % 100 !== 13
+          ? "rd"
+          : "th";
+  return `${value}${suffix}`;
+}
+
+// Regulation periods read with their prefix (P1, or 1 for a quarter); the
+// periods after them read OT, 2OT, 3OT and so on.
+function overtimeLabel(
+  period: number,
+  regulationPeriods: number,
+  prefix: string,
+): string {
+  if (period <= regulationPeriods) {
+    return `${prefix}${period}`;
+  }
+  const overtime = period - regulationPeriods;
+  return overtime === 1 ? "OT" : `${overtime}OT`;
+}
+
+// How a scoring play's period and clock read, by stats profile.
+const SCORING_PLAY_PERIOD_LABELS: Record<string, PeriodLabel> = {
+  // Baseball plays carry the inning as period and no clock.
+  baseball: (period) => (period == null ? "" : `${ordinal(period)} Inning`),
+  hockey: (period, clock, gamePeriod) => {
+    if (period == null) {
+      return clock ?? "";
+    }
+    // Regular-season shootout goals arrive as period 5 with no real clock.
+    if (period >= 5 && gamePeriod?.includes("SO")) {
+      return "SO";
+    }
+    return clock
+      ? `${overtimeLabel(period, 3, "P")} - ${clock}`
+      : overtimeLabel(period, 3, "P");
+  },
+  // Soccer clocks already read as match minutes, like 54'.
+  soccer: (period, clock) => clock ?? (period == null ? "" : `Half ${period}`),
+  football: (period, clock) => {
+    if (period == null) {
+      return clock ?? "";
+    }
+    const label = period <= 4 ? `${period}Q` : overtimeLabel(period, 4, "");
+    return clock ? `${label} - ${clock}` : label;
+  },
+};
+
 function getStatsMapForProfile(profile?: string): Map<string, string> {
   if (profile === "hockey") {
     return hockeyStatsToDisplay;
@@ -212,6 +286,11 @@ export function buildLeagueConfigs(
       numberOfWeeks: preset.numberOfWeeks,
       yearOptions: preset.yearOptions,
       statsToDisplay: getStatsMapForProfile(league.statsProfile),
+      standingsLayout: STANDINGS_LAYOUTS[league.id] ?? "default",
+      showTimeouts: league.statsProfile === "football",
+      scoringPlayPeriodLabel:
+        SCORING_PLAY_PERIOD_LABELS[league.statsProfile] ??
+        SCORING_PLAY_PERIOD_LABELS.football,
     };
   });
 }
@@ -232,29 +311,4 @@ export function parseLeagueId(value?: string | null): LeagueId | null {
     return null;
   }
   return normalized;
-}
-
-export function isHomeTeamLeftAligned(leagueId?: string): boolean {
-  const league = getLeagueConfigById(leagueId ?? "");
-  return league?.teamOrder === "home-left";
-}
-
-export function supportsOddsForLeague(leagueId?: string): boolean {
-  const league = getLeagueConfigById(leagueId ?? "");
-  return !!league?.supportsOdds;
-}
-
-export function supportsLiveDetailsForLeague(leagueId?: string): boolean {
-  const league = getLeagueConfigById(leagueId ?? "");
-  return !!league?.supportsLiveDetails;
-}
-
-export function supportsPlayerStatsForLeague(leagueId?: string): boolean {
-  const league = getLeagueConfigById(leagueId ?? "");
-  return !!league?.supportsPlayerStats;
-}
-
-export function statsProfileForLeague(leagueId?: string): string | undefined {
-  const league = getLeagueConfigById(leagueId ?? "");
-  return league?.statsProfile;
 }

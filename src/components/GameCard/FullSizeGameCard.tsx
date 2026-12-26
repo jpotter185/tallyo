@@ -16,11 +16,7 @@ import {
   shouldShowScheduledOrFinalDate,
 } from "@/lib/gameStatus";
 import { getGameSides } from "@/lib/gameLayout";
-import {
-  statsProfileForLeague,
-  supportsLiveDetailsForLeague,
-  supportsOddsForLeague,
-} from "@/lib/leagues/leagueConfig";
+import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 
 interface GameProps {
   game: Game;
@@ -35,22 +31,7 @@ interface GameProps {
   playerGroups: PlayerStatGroup[];
   isPlayersOpen: boolean;
   togglePlayers: () => void;
-  statsToDisplay: Map<string, string>;
-}
-
-function inningLabel(period?: number | null): string {
-  if (period == null) {
-    return "";
-  }
-  const suffix =
-    period % 10 === 1 && period % 100 !== 11
-      ? "st"
-      : period % 10 === 2 && period % 100 !== 12
-        ? "nd"
-        : period % 10 === 3 && period % 100 !== 13
-          ? "rd"
-          : "th";
-  return `${period}${suffix} Inning`;
+  league: LeagueRuntimeConfig;
 }
 
 const FullSizeGameCard: React.FC<GameProps> = ({
@@ -66,15 +47,15 @@ const FullSizeGameCard: React.FC<GameProps> = ({
   playerGroups,
   isPlayersOpen,
   togglePlayers,
-  statsToDisplay,
+  league,
 }) => {
-  const { left, right } = getGameSides(game);
-  const isBaseball = statsProfileForLeague(game.league) === "baseball";
-  const leagueSupportsLiveDetails = supportsLiveDetailsForLeague(game.league);
+  const { left, right } = getGameSides(game, league.teamOrder);
+  const { statsToDisplay } = league;
+  const isBaseball = league.statsProfile === "baseball";
+  const leagueSupportsLiveDetails = league.supportsLiveDetails;
   const canShowLiveDetails =
     leagueSupportsLiveDetails && shouldShowLiveGameDetails(game.gameStatus);
-  const canShowOdds =
-    supportsOddsForLeague(game.league) && !!game.gameOdd?.spreadText;
+  const canShowOdds = league.supportsOdds && !!game.gameOdd?.spreadText;
   const renderedStatNames = new Set<string>();
 
   const hasTeamStats =
@@ -92,8 +73,9 @@ const FullSizeGameCard: React.FC<GameProps> = ({
         <FullsizeTeamCard
           team={left.team}
           score={left.score}
+          winner={game.winner}
           possessionTeamId={game.possessionTeamId}
-          league={game.league}
+          showTimeouts={league.showTimeouts}
           gameStatus={game.gameStatus}
           homeTeam={false}
           showScore={shouldShowGameScore(game.gameStatus)}
@@ -124,8 +106,9 @@ const FullSizeGameCard: React.FC<GameProps> = ({
         <FullsizeTeamCard
           team={right.team}
           score={right.score}
+          winner={game.winner}
           possessionTeamId={game.possessionTeamId}
-          league={game.league}
+          showTimeouts={league.showTimeouts}
           gameStatus={game.gameStatus}
           homeTeam={true}
           showScore={shouldShowGameScore(game.gameStatus)}
@@ -174,10 +157,11 @@ const FullSizeGameCard: React.FC<GameProps> = ({
             return (
               <div className="p-1" key={play.id}>
                 <div>
-                  {/* Baseball plays carry the inning as period and no clock */}
-                  {isBaseball
-                    ? inningLabel(play.period)
-                    : `${play.period}Q - ${play.clock}`}
+                  {league.scoringPlayPeriodLabel(
+                    play.period,
+                    play.clock,
+                    game.shortPeriod ?? game.period,
+                  )}
                 </div>
                 <div>
                   {/* Baseball's generic "Play Result" type adds no signal */}

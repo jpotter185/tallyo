@@ -235,7 +235,7 @@ export default function SportPage({ league }: SportPageProps) {
               setCustomSelectorValue={setSelectedDate}
               showYearSelector={config.contextMode === "season"}
               yearOptions={config.yearOptions}
-              statsToDisplay={config.statsToDisplay}
+              league={config}
             />
           ) : (
             <div>Loading...</div>
@@ -247,6 +247,7 @@ export default function SportPage({ league }: SportPageProps) {
           standings={standings ?? []}
           isLoading={isStandingsLoading}
           league={config.label}
+          layout={config.standingsLayout}
         />
       )}
       <Footer isOpen={isContactOpen} setIsOpen={setIsContactOpen} />

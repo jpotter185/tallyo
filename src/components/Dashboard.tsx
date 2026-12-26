@@ -3,6 +3,7 @@ import useSWR from "swr";
 import { fetcher } from "@/lib/api/fetcher";
 import { currentGamesUrl, leaguesUrl } from "@/lib/api/client";
 import {
+  LeagueRuntimeConfig,
   buildLeagueConfigs,
   getFallbackLeagueMetadata,
 } from "@/lib/leagues/leagueConfig";
@@ -12,14 +13,12 @@ import GameCard from "./GameCard/GameCard";
 import CollapsableSection from "./CollapsableSection";
 
 interface LiveLeagueSectionProps {
-  leagueLabel: string;
-  statsToDisplay: Map<string, string>;
+  league: LeagueRuntimeConfig;
   games: Game[];
 }
 
 const LiveLeagueSection: React.FC<LiveLeagueSectionProps> = ({
-  leagueLabel,
-  statsToDisplay,
+  league,
   games,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -36,7 +35,7 @@ const LiveLeagueSection: React.FC<LiveLeagueSectionProps> = ({
   return (
     <div>
       <CollapsableSection
-        title={`Live ${leagueLabel} Games`}
+        title={`Live ${league.label} Games`}
         isOpen={isOpen}
         onToggle={() => setIsOpen(!isOpen)}
       />
@@ -48,7 +47,7 @@ const LiveLeagueSection: React.FC<LiveLeagueSectionProps> = ({
               game={game}
               isOpen={!!openGames[game.id]}
               toggleOpenGame={() => toggleGame(game.id)}
-              statsToDisplay={statsToDisplay}
+              league={league}
             />
           ))}
         </div>
@@ -100,8 +99,7 @@ const Dashboard: React.FC = () => {
       {liveLeagues.map((league) => (
         <LiveLeagueSection
           key={league.id}
-          leagueLabel={league.label}
-          statsToDisplay={league.statsToDisplay}
+          league={league}
           games={liveGamesByLeague?.[league.id] ?? []}
         />
       ))}

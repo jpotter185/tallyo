@@ -7,14 +7,16 @@ import {
   shouldShowScheduledOrFinalDate,
 } from "@/lib/gameStatus";
 import { getGameSides } from "@/lib/gameLayout";
+import { TeamOrder } from "@/lib/leagues/leagueConfig";
 import CompactTeamCard from "../TeamCard/CompactTeamCard";
 
 interface GameCompactProps {
   game: Game;
+  teamOrder: TeamOrder;
 }
 
-const CompactGameCard: React.FC<GameCompactProps> = ({ game }) => {
-  const { left, right } = getGameSides(game);
+const CompactGameCard: React.FC<GameCompactProps> = ({ game, teamOrder }) => {
+  const { left, right } = getGameSides(game, teamOrder);
 
   return (
     <div>

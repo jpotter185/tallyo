@@ -2,12 +2,14 @@ import { useState } from "react";
 import Image from "next/image";
 import { HeaderConstants } from "../types/StandingsConstants";
 import { StandingsGroup, StandingsTeam } from "@/types/api-contract";
+import { StandingsLayout } from "@/lib/leagues/leagueConfig";
 import CollapsableSection from "./CollapsableSection";
 
 interface StandingsProps {
   standings: StandingsGroup[];
   isLoading: boolean;
   league: string;
+  layout: StandingsLayout;
 }
 
 type SortDirection = "asc" | "desc";
@@ -448,8 +450,11 @@ const buildDivisionSections = (
   }));
 };
 
-const getProfile = (league: string): StandingsProfile => {
-  if (league === "MLB") {
+const getProfile = (
+  layout: StandingsLayout,
+  league: string,
+): StandingsProfile => {
+  if (layout === "mlb") {
     return {
       title: "MLB Standings",
       columns: [TEAM_COLUMN, ...MLB_COLUMNS],
@@ -458,7 +463,7 @@ const getProfile = (league: string): StandingsProfile => {
     };
   }
 
-  if (league === "NHL") {
+  if (layout === "nhl") {
     return {
       title: "NHL Playoff Standings",
       columns: [TEAM_COLUMN, ...NHL_COLUMNS],
@@ -467,7 +472,7 @@ const getProfile = (league: string): StandingsProfile => {
     };
   }
 
-  if (league === "NFL") {
+  if (layout === "nfl") {
     return {
       title: "NFL Standings",
       columns: [
@@ -482,7 +487,7 @@ const getProfile = (league: string): StandingsProfile => {
     };
   }
 
-  if (league === "MLS") {
+  if (layout === "mls") {
     return {
       title: "MLS Standings",
       columns: [TEAM_COLUMN, ...MLS_COLUMNS],
@@ -503,8 +508,9 @@ const Standings: React.FC<StandingsProps> = ({
   standings,
   isLoading,
   league,
+  layout,
 }) => {
-  const profile = getProfile(league);
+  const profile = getProfile(layout, league);
   const [openStandings, setOpenStandings] = useState<{ [id: string]: boolean }>(
     {},
   );
