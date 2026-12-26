@@ -4,8 +4,7 @@ interface SelectorProps {
   data: string[];
   currentValue: string;
   setCurrentValue: (str: string) => void;
-  displayString?: string | undefined;
-  displayMap?: Map<string, string> | undefined;
+  displayMap: Map<string, string>;
 }
 
 const Selector: React.FC<SelectorProps> = ({
@@ -13,30 +12,21 @@ const Selector: React.FC<SelectorProps> = ({
   data,
   currentValue,
   setCurrentValue,
-  displayString,
   displayMap,
 }) => {
   return (
-    <div>
-      <select
-        aria-label={label}
-        value={currentValue}
-        onChange={(e) => setCurrentValue(e.target.value)}
-        className="border border-gray-500 dark:border-neutral-800 min-h-11 px-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-500"
-      >
-        {data.map((entry) => {
-          return (
-            <option key={entry} value={entry}>
-              {displayString
-                ? displayString + " " + entry
-                : displayMap
-                  ? displayMap.get(entry)
-                  : entry}
-            </option>
-          );
-        })}
-      </select>
-    </div>
+    <select
+      aria-label={label}
+      value={currentValue}
+      onChange={(e) => setCurrentValue(e.target.value)}
+      className="w-full border border-gray-500 min-h-11 px-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-neutral-700"
+    >
+      {data.map((entry) => (
+        <option key={entry} value={entry}>
+          {displayMap.get(entry) ?? entry}
+        </option>
+      ))}
+    </select>
   );
 };
 

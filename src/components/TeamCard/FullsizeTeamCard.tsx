@@ -53,18 +53,20 @@ const FullsizeTeamCard: React.FC<TeamCardProps> = ({
         </div>
 
         <div className="text-xs">{record}</div>
-        {showTimeouts && timeouts != null && (
-          <div className="flex items-center gap-1 mt-1">
-            {[...Array(3)].map((_, i) => (
-              <div
-                key={i}
-                className={`w-1 h-1 rounded-full ${
-                  i < timeouts ? "bg-current" : "border border-gray-400"
-                }`}
-              />
-            ))}
-          </div>
-        )}
+        {showTimeouts &&
+          timeouts != null &&
+          shouldShowLiveGameDetails(gameStatus) && (
+            <div className="flex items-center gap-1 mt-1">
+              {[...Array(3)].map((_, i) => (
+                <div
+                  key={i}
+                  className={`w-1 h-1 rounded-full ${
+                    i < timeouts ? "bg-current" : "border border-current"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
       </div>
 
       {/* INNER EDGE SCORE + POSSESSION */}
@@ -79,7 +81,7 @@ const FullsizeTeamCard: React.FC<TeamCardProps> = ({
             winner === team.teamKey.teamId.toString()
               ? "font-extrabold"
               : winner
-                ? "font-thin"
+                ? "opacity-75"
                 : ""
           }`}
         >

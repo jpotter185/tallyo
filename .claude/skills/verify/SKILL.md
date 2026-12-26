@@ -36,10 +36,10 @@ curl -s -o /dev/null -w "%{http_code}" localhost:3300/<league-id>   # SSR page, 
 
 Chromium headless shell is cached at `~/Library/Caches/ms-playwright`
 (installed 2026-07-05). In a scratch dir: `npm i playwright`, then drive
-`http://localhost:3300/<league>` and screenshot. Games are open by
-default and standings are collapsed — click the `CollapsableSection` titles first
-(e.g. `page.getByText("World Cup Standings").first().click()` then a
-group/conference name). Rows render client-side only after expanding.
+`http://localhost:3300/<league>` and screenshot. Games show by
+default. For standings, click the Standings button first, and in college
+football also a conference name, since its groups start closed. Rows render
+client-side only.
 
 ## Gotchas
 

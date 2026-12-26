@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
-import League from "@/components/League";
+import GameList from "@/components/GameList";
 import Standings from "@/components/Standings";
-import { useLeagueState } from "@/components/hooks/useLeagueState";
+import DatePicker from "@/components/DatePicker";
+import SegmentedControl from "@/components/SegmentedControl";
+import WeekPicker, { SeasonWeek } from "@/components/WeekPicker";
 import { fetcher } from "@/lib/api/fetcher";
 import { gamesRefreshInterval } from "@/lib/gameStatus";
 import {
@@ -17,6 +19,7 @@ import {
 } from "@/lib/api/client";
 import {
   LeagueId,
+  LeagueRuntimeConfig,
   getFallbackLeagueMetadata,
   getLeagueConfigById,
 } from "@/lib/leagues/leagueConfig";
@@ -42,6 +45,21 @@ function loadedGamesRefreshInterval(loaded?: LoadedGames): number {
   return gamesRefreshInterval(loaded?.games);
 }
 
+// The backend's week can be past the last one the pickers list.
+function toListedWeek(
+  context: CurrentContext,
+  config: LeagueRuntimeConfig,
+): SeasonWeek {
+  const seasonType = context.seasonType.toString();
+  const lastWeek = config.numberOfWeeks.get(seasonType) ?? 1;
+  const isListed = context.week >= 1 && context.week <= lastWeek;
+  return {
+    year: String(context.year),
+    seasonType,
+    week: isListed ? String(context.week) : "1",
+  };
+}
+
 interface SportPageProps {
   league: LeagueId;
 }
@@ -56,6 +74,10 @@ function toLocalIsoDate(date: Date): string {
 function parseLocalIsoDate(date: string): Date {
   const [year, month, day] = date.split("-").map(Number);
   return new Date(year, month - 1, day);
+}
+
+function isToday(isoDate: string): boolean {
+  return isoDate === toLocalIsoDate(new Date());
 }
 
 function getClosestIsoDate(dates: string[]): string {
@@ -78,18 +100,13 @@ export default function SportPage({ league }: SportPageProps) {
   const [dateOptions, setDateOptions] = useState<string[]>([]);
   const [selectedDate, setSelectedDate] = useState("");
   const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const {
-    isOpen,
-    setIsOpen,
-    week,
-    setWeek,
-    openGames,
-    toggleGame,
-    seasonType,
-    setSeasonType,
-    year,
-    setYear,
-  } = useLeagueState();
+  const [view, setView] = useState<"games" | "standings">("games");
+  const [currentWeek, setCurrentWeek] = useState<SeasonWeek | null>(null);
+  const [pickedWeek, setPickedWeek] = useState<SeasonWeek | null>(null);
+  const [openGames, setOpenGames] = useState<Record<string, boolean>>({});
+  const toggleGame = (id: string) => {
+    setOpenGames((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
   const { data: leaguesMetadata } = useSWR<LeagueMetadata[]>(
     leaguesUrl(),
     fetcher,
@@ -140,34 +157,14 @@ export default function SportPage({ league }: SportPageProps) {
       "year" in context &&
       "seasonType" in context
     ) {
-      const seasonContext = context as CurrentContext;
-      setWeek(String(seasonContext.week));
-      setYear(String(seasonContext.year));
-      setSeasonType(seasonContext.seasonType.toString());
+      const seasonWeek = toListedWeek(context as CurrentContext, config);
+      setCurrentWeek(seasonWeek);
+      setPickedWeek(seasonWeek);
     }
 
     setIsInitialized(true);
-  }, [
-    contextMode,
-    config,
-    context,
-    isInitialized,
-    setSeasonType,
-    setWeek,
-    setYear,
-  ]);
+  }, [contextMode, config, context, isInitialized]);
   /* eslint-enable react-hooks/set-state-in-effect */
-
-  useEffect(() => {
-    if (!config || !isInitialized || contextMode !== "season") {
-      return;
-    }
-    const maxWeeks = config.numberOfWeeks.get(seasonType) || 1;
-    const currentWeek = parseInt(week || "1", 10);
-    if (currentWeek > maxWeeks || currentWeek < 1) {
-      setWeek("1");
-    }
-  }, [contextMode, config, isInitialized, seasonType, setWeek, week]);
 
   const currentGamesUrl = useMemo(() => {
     if (!config || !isInitialized) {
@@ -179,17 +176,15 @@ export default function SportPage({ league }: SportPageProps) {
       }
       return gamesUrl({ league, date: selectedDate, timezone: userTimeZone });
     }
-    return gamesUrl({ league, week, seasonType, year });
+    return pickedWeek ? gamesUrl({ league, ...pickedWeek }) : null;
   }, [
     config,
     contextMode,
     isInitialized,
     league,
-    seasonType,
+    pickedWeek,
     selectedDate,
     userTimeZone,
-    week,
-    year,
   ]);
 
   const {
@@ -206,75 +201,89 @@ export default function SportPage({ league }: SportPageProps) {
     gamesError && loadedGames?.url !== currentGamesUrl
       ? []
       : (loadedGames?.games ?? []);
-  const { data: standings, isLoading: isStandingsLoading } = useSWR<
-    StandingsGroup[]
-  >(config?.supportsStandings ? standingsUrl(league) : null, fetcher);
+  const {
+    data: standings,
+    error: standingsError,
+    isLoading: isStandingsLoading,
+  } = useSWR<StandingsGroup[], Error>(
+    config?.supportsStandings ? standingsUrl(league) : null,
+    fetcher,
+  );
 
-  const customSelectorMap = useMemo(
+  const dates = useMemo(
     () =>
+      // ISO dates sort by day as plain text.
       new Map<string, string>(
-        [...dateOptions]
-          .sort(
-            (a, b) =>
-              parseLocalIsoDate(a).getTime() - parseLocalIsoDate(b).getTime(),
-          )
-          .map((isoDate) => {
-            const date = parseLocalIsoDate(isoDate);
-            return [
-              date.toLocaleDateString("en-US", {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              }),
-              isoDate,
-            ];
+        [...dateOptions].sort().map((isoDate) => [
+          isoDate,
+          parseLocalIsoDate(isoDate).toLocaleDateString("en-US", {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+            year: "numeric",
           }),
+        ]),
       ),
     [dateOptions],
   );
+  const closestDate = dates.size > 0 ? getClosestIsoDate(dateOptions) : "";
 
   return (
     <div className="bg-sky-50 dark:bg-neutral-800 border border-gray-500 divide-y divide-x divide-gray-500">
       <Header />
-      {!hasConfig && <div className="p-4">Unknown league: {league}</div>}
-      <div>
-        {hasConfig ? (
-          isInitialized && config ? (
-            <League
-              leagueName={config.label}
-              games={games}
-              error={gamesError}
-              isOpen={isOpen}
-              setIsOpen={setIsOpen}
-              week={week}
-              setWeek={setWeek}
-              numberOfWeeks={config.numberOfWeeks}
-              seasonTypes={config.seasonTypes}
-              openGames={openGames}
-              toggleOpenGame={toggleGame}
-              isLoading={isGamesLoading}
-              seasonType={seasonType}
-              setSeasonType={setSeasonType}
-              setYear={setYear}
-              year={year}
-              customSelectorMap={customSelectorMap}
-              customSelectorValue={selectedDate}
-              setCustomSelectorValue={setSelectedDate}
-              showYearSelector={config.contextMode === "season"}
-              yearOptions={config.yearOptions}
-              league={config}
-            />
-          ) : (
-            <div className="p-3">
-              {contextError ? "Couldn't load the schedule." : "Loading..."}
-            </div>
-          )
-        ) : null}
-      </div>
+      {!config && <div className="p-4">Unknown league: {league}</div>}
       {config?.supportsStandings && (
+        <SegmentedControl
+          label={config.label}
+          options={[
+            { value: "games", label: "Games" },
+            { value: "standings", label: "Standings" },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      )}
+      {config && view === "games" && (
+        <div className="p-3">
+          {isInitialized ? (
+            <>
+              {pickedWeek && (
+                <WeekPicker
+                  league={config}
+                  value={pickedWeek}
+                  current={currentWeek}
+                  onChange={setPickedWeek}
+                />
+              )}
+              {dates.size > 0 && (
+                <DatePicker
+                  dates={dates}
+                  value={selectedDate}
+                  closestDate={closestDate}
+                  isClosestToday={isToday(closestDate)}
+                  onChange={setSelectedDate}
+                />
+              )}
+              <GameList
+                games={games}
+                error={gamesError}
+                isLoading={isGamesLoading}
+                openGames={openGames}
+                toggleOpenGame={toggleGame}
+                league={config}
+              />
+            </>
+          ) : contextError ? (
+            <div role="alert">Couldn&apos;t load the schedule.</div>
+          ) : (
+            <div>Loading...</div>
+          )}
+        </div>
+      )}
+      {config?.supportsStandings && view === "standings" && (
         <Standings
           standings={standings ?? []}
+          error={standingsError}
           isLoading={isStandingsLoading}
           league={config.label}
           layout={config.standingsLayout}
