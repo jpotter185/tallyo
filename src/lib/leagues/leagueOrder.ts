@@ -116,7 +116,7 @@ export function hasGameDayNear(dates: string[], now: Date): boolean {
 // For weekly leagues: this week's games, with full start times.
 export function hasGameNear(games: Game[], now: Date): boolean {
   return games.some((game) => {
-    const start = new Date(game.isoDate || game.date).getTime();
+    const start = new Date(game.isoDate).getTime();
     return (
       Number.isFinite(start) &&
       Math.abs(start - now.getTime()) <= IN_SEASON_WINDOW_DAYS * DAY_MS

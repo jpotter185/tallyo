@@ -67,27 +67,25 @@ const Dashboard: React.FC = () => {
   );
   // Fetch in config order so the request key doesn't change when the order
   // does; show the sections in the person's order.
-  const liveLeagues = leagues.filter((league) => league.showInDashboard);
-  const orderedLiveLeagues = useLeagueOrder(leagues).ordered.filter(
-    (league) => league.showInDashboard,
-  );
+  const orderedLeagues = useLeagueOrder(leagues).ordered;
   const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const {
     data: liveGamesByLeague,
     error,
     isLoading,
   } = useSWR(
-    ["live-games", userTimeZone, ...liveLeagues.map((league) => league.id)],
+    ["live-games", userTimeZone, ...leagues.map((league) => league.id)],
     async () => {
       const entries = await Promise.all(
-        liveLeagues.map(async (league) => {
+        leagues.map(async (league) => {
           const data: Game[] = await fetcher(
             currentGamesUrl(league.id, userTimeZone),
           );
           const games = (data ?? [])
             .filter((game) => isLiveDashboardGame(game))
             .sort(
-              (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+              (a, b) =>
+                new Date(a.isoDate).getTime() - new Date(b.isoDate).getTime(),
             );
           return [league.id, games] as const;
         }),
@@ -97,7 +95,7 @@ const Dashboard: React.FC = () => {
     { refreshInterval: 10000 },
   );
 
-  const hasAnyLiveGames = liveLeagues.some(
+  const hasAnyLiveGames = leagues.some(
     (league) => (liveGamesByLeague?.[league.id]?.length ?? 0) > 0,
   );
 
@@ -114,7 +112,7 @@ const Dashboard: React.FC = () => {
       {!isLoading && !error && !hasAnyLiveGames ? (
         <div>No live games right now...</div>
       ) : null}
-      {orderedLiveLeagues.map((league) => (
+      {orderedLeagues.map((league) => (
         <LiveLeagueSection
           key={league.id}
           league={league}

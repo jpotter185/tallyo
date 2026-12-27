@@ -20,9 +20,10 @@ const Header: React.FC = () => {
   const leagueOrder = useLeagueOrder(
     buildLeagueConfigs(leaguesMetadata ?? getFallbackLeagueMetadata()),
   );
-  const leagueLinks = leagueOrder.ordered
-    .filter((league) => league.showInHeader)
-    .map((league) => ({ label: league.label, href: league.path }));
+  const leagueLinks = leagueOrder.ordered.map((league) => ({
+    label: league.label,
+    href: league.path,
+  }));
   const links = [{ label: "Dashboard", href: "/" }, ...leagueLinks];
 
   const pathname = usePathname();
@@ -47,9 +48,6 @@ const Header: React.FC = () => {
         </div>
         <LeagueOrderMenu
           savedOrder={leagueOrder.savedOrder}
-          leagues={leagueOrder.savedOrder.filter(
-            (league) => league.showInHeader,
-          )}
           inSeasonIds={leagueOrder.inSeasonIds}
           prefs={leagueOrder.prefs}
           hasSavedPrefs={leagueOrder.hasSavedPrefs}
