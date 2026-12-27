@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { Team } from "@/types/api-contract";
+import TeamLogo from "../TeamLogo";
 import RankedName from "./RankedName";
 
 interface TeamCardProps {
@@ -27,15 +27,7 @@ const CompactTeamCard: React.FC<TeamCardProps> = ({
         isLoser ? "opacity-75" : "font-bold"
       }`}
     >
-      {team.logo && (
-        <Image
-          src={team.logo}
-          alt=""
-          width={24}
-          height={24}
-          className="pointer-events-none"
-        />
-      )}
+      <TeamLogo logo={team.logo} className="pointer-events-none" />
       <div className="flex items-center gap-1">
         <div>
           <RankedName team={team} />

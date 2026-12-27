@@ -1,9 +1,9 @@
 import { useState } from "react";
-import Image from "next/image";
 import { HeaderConstants } from "../types/StandingsConstants";
 import { StandingsGroup, StandingsTeam } from "@/types/api-contract";
 import { StandingsLayout } from "@/lib/leagues/leagueConfig";
 import CollapsableSection from "./CollapsableSection";
+import TeamLogo from "./TeamLogo";
 
 interface StandingsProps {
   standings: StandingsGroup[];
@@ -95,15 +95,7 @@ const TEAM_COLUMN: StandingsColumn = {
   header: HeaderConstants.TeamName,
   render: (team) => (
     <span className="flex shrink-0 items-center gap-1">
-      <Image
-        src={team.logo}
-        alt=""
-        width={24}
-        height={24}
-        // Without max-w-none the table leaves no room for the logo, and the
-        // tag beside the team slides over the next column.
-        className="max-w-none shrink-0"
-      />
+      <TeamLogo logo={team.logo} />
       {team.abbreviation}
     </span>
   ),
