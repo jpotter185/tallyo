@@ -7,18 +7,23 @@ import {
   scorigamiChance,
 } from "@/lib/scorigami/chance";
 import {
-  finalScoresOf,
+  addFinalScores,
   isTryPending,
   liveScoreOf,
+  scorigamiOf,
 } from "@/lib/scorigami/games";
-import { PAST_SCORES } from "@/lib/scorigami/pastScores.generated";
+import {
+  NEWER_SCORES,
+  OLDER_SCORES,
+} from "@/lib/scorigami/pastScores.generated";
 import { Game, Team } from "@/types/api-contract";
 
-const past = new Set(
-  Object.entries(PAST_SCORES).flatMap(([loser, winners]) =>
+const past = new Set([
+  ...Object.entries(OLDER_SCORES).flatMap(([loser, winners]) =>
     winners.split(" ").map((winner) => `${winner}-${loser}`),
   ),
-);
+  ...Object.keys(NEWER_SCORES),
+]);
 const isNew = (one: number, other: number) => !past.has(scoreKey(one, other));
 const regulation = (
   away: number,
@@ -122,16 +127,34 @@ test("overtime ends on a field goal, a touchdown or, outside the playoffs, a tie
 });
 
 test("only finished games that count add to the past scores", () => {
+  const live = { gameStatus: "STATUS_IN_PROGRESS" };
   assert.deepEqual(
-    finalScoresOf([
-      game({}),
-      game({ awayScore: "41", homeScore: "18" }),
-      game({ gameStatus: "STATUS_IN_PROGRESS", awayScore: "4" }),
+    addFinalScores({ "20-17": "" }, [
+      // The later of two games with a score comes first here.
+      game({ id: "3", awayScore: "41", isoDate: "2026-12-27T21:25:00Z" }),
+      game({ id: "2", awayScore: "41", isoDate: "2026-12-27T18:00:00Z" }),
+      game({ id: "4" }),
+      game({ ...live, awayScore: "4" }),
       game({ awayScore: undefined }),
       game({ awayTeam: team("NFC"), homeTeam: team("AFC"), awayScore: "66" }),
       game({ isoDate: "2026-08-15T23:00:00Z", awayScore: "1" }),
     ]),
-    ["20-17", "41-18"],
+    { "20-17": "", "41-20": "2" },
+  );
+});
+
+test("a finished game is a scorigami only when it had the score first", () => {
+  const first = { "20-17": "", "41-20": "2" };
+  const final = (fields: Partial<Game>) => scorigamiOf(game(fields), first);
+  assert.equal(final({ id: "2", awayScore: "41" }), "41-20");
+  assert.equal(final({ id: "3", awayScore: "41" }), null);
+  assert.equal(final({ id: "1" }), null);
+  // Just ended, so its score isn't in the list yet.
+  assert.equal(final({ awayScore: "4" }), "20-4");
+  assert.equal(final({ awayScore: "4", gameStatus: "STATUS_HALFTIME" }), null);
+  assert.equal(
+    final({ awayScore: "4", isoDate: "2026-08-15T23:00:00Z" }),
+    null,
   );
 });
 

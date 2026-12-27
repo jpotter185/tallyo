@@ -45,8 +45,9 @@ export interface LeagueRuntimeConfig {
   // Set for leagues whose games can be filtered by conference and Top 25: short
   // names for the standings' conferences, with the ones to list first.
   conferenceLabels?: Map<string, string>;
-  // Shows the chance that a live game ends on a score the league never had.
-  showsScorigamiChance: boolean;
+  // Shows the chance that a live game ends on a score the league never had, and
+  // marks the finished games that did.
+  showsScorigami: boolean;
   statsToDisplay: Map<string, string>;
   standingsLayout: StandingsLayout;
   showTimeouts: boolean;
@@ -170,7 +171,7 @@ interface LeaguePreset {
   seasonTypesByDay?: Set<string>;
   playoffRounds?: PlayoffRound[];
   conferenceLabels?: Map<string, string>;
-  showsScorigamiChance?: boolean;
+  showsScorigami?: boolean;
 }
 
 // Season/week/year selector options are a UI presentation concern layered on
@@ -188,7 +189,7 @@ const UI_PRESETS: Record<string, LeaguePreset> = {
       ["3", 5],
     ]),
     yearOptions,
-    showsScorigamiChance: true,
+    showsScorigami: true,
   },
   cfb: {
     seasonTypes: new Map<string, string>([
@@ -334,7 +335,7 @@ export function buildLeagueConfigs(
       seasonTypesByDay: preset.seasonTypesByDay ?? new Set<string>(),
       playoffRounds: preset.playoffRounds ?? [],
       conferenceLabels: preset.conferenceLabels,
-      showsScorigamiChance: preset.showsScorigamiChance ?? false,
+      showsScorigami: preset.showsScorigami ?? false,
       statsToDisplay: getStatsMapForProfile(league.statsProfile),
       standingsLayout: STANDINGS_LAYOUTS[league.id] ?? "default",
       showTimeouts: league.statsProfile === "football",

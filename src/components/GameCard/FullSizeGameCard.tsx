@@ -8,7 +8,7 @@ import {
 } from "@/types/api-contract";
 import CollapsableSection from "../CollapsableSection";
 import SegmentedControl from "../SegmentedControl";
-import ScorigamiChance from "./ScorigamiChance";
+import Scorigami from "./Scorigami";
 import { dateFormatter } from "@/lib/format/dateFormatter";
 import {
   isScheduledGame,
@@ -136,7 +136,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
           )}
         </div>
       )}
-      {league.showsScorigamiChance && <ScorigamiChance game={game} />}
+      {league.showsScorigami && <Scorigami game={game} />}
       {scoringPlays.length > 0 && (
         <CollapsableSection
           size="small"

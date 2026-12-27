@@ -22,13 +22,38 @@ function scoresOf(game: Game): [away: number, home: number] | null {
   return scores.some(Number.isNaN) ? null : [scores[0], scores[1]];
 }
 
-/** The final scores of the games that are over, like "20-17". */
-export function finalScoresOf(games: Game[]): string[] {
-  return games
-    .filter((game) => isFinalGame(game.gameStatus) && countsForScorigami(game))
-    .map(scoresOf)
-    .filter((scores) => scores !== null)
-    .map(([away, home]) => scoreKey(away, home));
+/**
+ * Every final score there has been, like "20-17", with the id of the game that
+ * had it first. The id is empty for games from before the seasons Tallyo shows.
+ */
+export type FirstGames = Record<string, string>;
+
+/** Adds the finished games among these to the scores that came before them. */
+export function addFinalScores(first: FirstGames, games: Game[]): FirstGames {
+  const result = { ...first };
+  const byStart = [...games].sort(
+    (a, b) => Date.parse(a.isoDate) - Date.parse(b.isoDate),
+  );
+  for (const game of byStart) {
+    const scores = scoresOf(game);
+    if (isFinalGame(game.gameStatus) && countsForScorigami(game) && scores) {
+      result[scoreKey(...scores)] ??= game.id;
+    }
+  }
+  return result;
+}
+
+/**
+ * The score of a game that ended on one no earlier game had, or null. A score
+ * that isn't in the list yet belongs to a game that just ended.
+ */
+export function scorigamiOf(game: Game, first: FirstGames): string | null {
+  const scores = scoresOf(game);
+  if (!isFinalGame(game.gameStatus) || !countsForScorigami(game) || !scores) {
+    return null;
+  }
+  const key = scoreKey(...scores);
+  return (first[key] ?? game.id) === game.id ? key : null;
 }
 
 /** Where a live game stands, or null when it has no scorigami chance. */
