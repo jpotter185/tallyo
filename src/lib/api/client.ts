@@ -44,3 +44,8 @@ export function standingsUrl(league: string): string {
 export function gameDetailsUrl(gameId: string): string {
   return `/api/games/${encodeURIComponent(gameId)}/details`;
 }
+
+export function pastScoresUrl(league: string): string {
+  const params = new URLSearchParams({ league });
+  return `/api/past-scores?${params}`;
+}
