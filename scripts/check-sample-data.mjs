@@ -83,6 +83,7 @@ for (const vercelEnv of ["production", "development", "", undefined]) {
         `/api/games?league=nhl&date=2026-01-01&timezone=${TIME_ZONE}`,
         `/api/context?league=mlb&mode=date&timezone=${TIME_ZONE}`,
         "/api/standings?league=nfl",
+        "/api/past-scores?league=nfl",
         "/api/games/9020000000/details",
       ]) {
         const response = await fetch(`${APP}${path}`);
@@ -114,6 +115,9 @@ await withApp({ VERCEL_ENV: "preview", BACKEND_URL: "" }, async () => {
 
   const leagues = await getJson("/api/leagues");
   assert.deepEqual(leagues.map(({ id }) => id).sort(), [...LEAGUES].sort());
+
+  const pastScores = await getJson("/api/past-scores?league=nfl");
+  assert.ok(pastScores.includes("20-17"), "no past scores");
 
   const statuses = new Set();
   for (const { id: league, contextMode } of leagues) {
