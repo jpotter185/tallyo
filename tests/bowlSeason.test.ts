@@ -26,7 +26,6 @@ function game(isoDate: string, gameStatus: string, headline?: string): Game {
     homeTeam: team,
     awayTeam: team,
     isoDate,
-    date: isoDate,
     gameStatus,
     headline,
   };

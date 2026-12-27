@@ -46,8 +46,8 @@ All routes share `src/app/api/_lib/backendProxy.ts`: it injects `x-api-key`,
 maps `timezone` → `userTimeZone`, and passes backend errors through untouched.
 
 Backend also exposes `POST /api/v1/games` (admin backfill: re-ingest a
-league/year from ESPN, optionally with stats/details) and the deprecated
-`GET /api/v1/games/nhl-dates`; the frontend calls neither.
+league/year from ESPN, optionally with stats/details), which the frontend
+doesn't call.
 
 ## Authentication & CORS
 
@@ -72,11 +72,13 @@ league/year from ESPN, optionally with stats/details) and the deprecated
   There are **no hand-written ambient types** — everything types from the
   generated contract.
 - **CI enforcement:** the frontend's `contract-check.yml` runs
-  `npm run check:api-contract` (regenerate + fail on diff). The backend's CI
-  validates the YAML parses and the project compiles but does not diff spec vs
-  code — keeping those in sync is manual on the backend side.
+  `npm run check:api-contract` (regenerate + fail on diff). In the
+  backend, `OpenApiContractTest` checks that the spec has the same fields,
+  endpoints and params as the code; field types and required fields are checked
+  by hand.
 - Workflow for a contract change: change backend code + `openapi.yaml` together,
-  then run `npm run gen:api-types` here and commit the regenerated types.
+  then run `npm run gen:api-types` here and commit the regenerated types. To
+  remove a field, stop using it here first.
 
 ## League capability sync
 

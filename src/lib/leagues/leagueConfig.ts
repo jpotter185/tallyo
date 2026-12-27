@@ -86,8 +86,6 @@ const DEFAULT_LEAGUE_METADATA: LeagueMetadata[] = [
     supportsOdds: false,
     supportsLiveDetails: true,
     supportsPlayerStats: false,
-    showInHeader: true,
-    showInDashboard: true,
   },
   {
     id: "nfl",
@@ -102,8 +100,6 @@ const DEFAULT_LEAGUE_METADATA: LeagueMetadata[] = [
     supportsOdds: true,
     supportsLiveDetails: true,
     supportsPlayerStats: false,
-    showInHeader: true,
-    showInDashboard: true,
   },
   {
     id: "cfb",
@@ -118,8 +114,6 @@ const DEFAULT_LEAGUE_METADATA: LeagueMetadata[] = [
     supportsOdds: true,
     supportsLiveDetails: true,
     supportsPlayerStats: false,
-    showInHeader: true,
-    showInDashboard: true,
   },
   {
     id: "nhl",
@@ -134,8 +128,6 @@ const DEFAULT_LEAGUE_METADATA: LeagueMetadata[] = [
     supportsOdds: false,
     supportsLiveDetails: true,
     supportsPlayerStats: false,
-    showInHeader: true,
-    showInDashboard: true,
   },
   {
     id: "mlb",
@@ -150,8 +142,6 @@ const DEFAULT_LEAGUE_METADATA: LeagueMetadata[] = [
     supportsOdds: true,
     supportsLiveDetails: true,
     supportsPlayerStats: true,
-    showInHeader: true,
-    showInDashboard: true,
   },
 ];
 
