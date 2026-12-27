@@ -95,12 +95,7 @@ const TEAM_COLUMN: StandingsColumn = {
   header: HeaderConstants.TeamName,
   render: (team) => (
     <span className="flex shrink-0 items-center gap-1">
-      <TeamLogo
-        logo={team.logo}
-        // Without max-w-none the table leaves no room for the logo, and the
-        // tag beside the team slides over the next column.
-        className="max-w-none shrink-0"
-      />
+      <TeamLogo logo={team.logo} />
       {team.abbreviation}
     </span>
   ),
