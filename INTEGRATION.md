@@ -150,7 +150,7 @@ A single `ApiError` envelope is shared end to end:
   chains (`espn.standings.urls` in `application.yml`), cached in-memory,
   evicted every 30 minutes. Never persisted. A team's `playoffStatus` (clinched
   or eliminated) is what ESPN says, never worked out here or in the backend, and
-  is missing while undecided. ESPN doesn't say for MLS and CFB.
+  is null while undecided. ESPN doesn't say for MLS and CFB.
 - **Frontend polling:** the Dashboard polls `/api/games/current` per league at
   10s (filtered by `isLiveDashboardGame`); a league page polls `/api/games` as
   often as `gamesRefreshInterval` says (10s while a game is live); each expanded game card polls
