@@ -62,8 +62,7 @@ doesn't call.
 
 ## API contract (OpenAPI-driven types)
 
-- **Source of truth:** `../tallyo-backend/openapi.yaml` (hand-maintained,
-  currently v1.2.0).
+- **Source of truth:** `../tallyo-backend/openapi.yaml` (hand-maintained).
 - **Type generation:** `npm run gen:api-types` runs `scripts/generate-api-types.rb`
   against the sibling repo's spec and writes `src/types/api.generated.ts`.
 - **App-facing aliases:** `src/types/api-contract.ts` re-exports the generated
