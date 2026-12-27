@@ -1,6 +1,6 @@
-// Writes the two data files the scorigami chance reads, in src/lib/scorigami:
+// Writes the two data files the scorigami code reads, in src/lib/scorigami:
 // every NFL final score through LAST_SEASON, and how often teams score by time
-// and lead. Neither goes stale, since /api/past-scores adds later seasons, so this
+// and lead. Neither goes stale, since /api/scorigami adds later seasons, so this
 // only needs a run to refit the rates or to move LAST_SEASON up.
 // Usage: node scripts/build-scorigami-data.mjs && npx prettier --write src/lib/scorigami
 import assert from "node:assert/strict";
@@ -8,10 +8,14 @@ import { writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 
 const LAST_SEASON = 2025;
+// The first season Tallyo shows. A score that was new since then is stored with
+// its game, so that game can be marked.
+const FIRST_SHOWN_SEASON = 2015;
 // 1920 on, the AFL's ten seasons included (MIT license).
-const SCORES_TO_2020 =
+const OLDER_SCORES =
   "https://raw.githubusercontent.com/fivethirtyeight/nfl-elo-game/master/data/nfl_games.csv";
-const espnSeason = (year, type) =>
+// By calendar year, so a season's January games are in the next one's.
+const espnYear = (year, type) =>
   `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${year}&seasontype=${type}&limit=1000`;
 // Play by play from nflverse (CC BY 4.0).
 const RATE_SEASONS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
@@ -63,40 +67,72 @@ function* csvRecords(text, columns) {
   }
 }
 
-async function pastScores() {
-  const byLoser = new Map();
-  const add = (one, other) => {
-    const [loser, winner] = [Number(one), Number(other)].sort((a, b) => a - b);
-    byLoser.set(loser, (byLoser.get(loser) ?? new Set()).add(winner));
-  };
-  for (const [season, one, other] of csvRecords(
-    await download(SCORES_TO_2020),
-    ["season", "score1", "score2"],
-  )) {
-    assert.ok(Number(season) <= 2020 && one !== "" && other !== "");
-    add(one, other);
-  }
-  for (let year = 2021; year <= LAST_SEASON; year++) {
+const scoreKey = (one, other) =>
+  [Number(one), Number(other)].sort((a, b) => b - a).join("-");
+
+async function espnGames(firstSeason, lastSeason) {
+  const games = [];
+  for (let year = firstSeason; year <= lastSeason + 1; year++) {
     for (const type of [2, 3]) {
-      const { events } = JSON.parse(await download(espnSeason(year, type)));
-      for (const { season, competitions, status } of events) {
-        const teams = competitions[0].competitors;
-        const isProBowl = teams.some(({ team }) => team.abbreviation === "AFC");
-        // ESPN goes by calendar year for some of these, so check the season.
-        if (
-          status.type.name === "STATUS_FINAL" &&
-          season.year <= LAST_SEASON &&
-          season.type === type &&
-          !isProBowl
-        ) {
-          add(teams[0].score, teams[1].score);
-        }
-      }
+      const { events } = JSON.parse(await download(espnYear(year, type)));
+      games.push(
+        ...events.filter(
+          ({ season, status, competitions }) =>
+            status.type.name === "STATUS_FINAL" &&
+            season.type === type &&
+            season.year >= firstSeason &&
+            season.year <= lastSeason &&
+            // The Pro Bowl's teams are the conferences.
+            !competitions[0].competitors.some(
+              ({ team }) => team.abbreviation === "AFC",
+            ),
+        ),
+      );
     }
   }
-  return [...byLoser]
-    .sort(([a], [b]) => a - b)
-    .map(([loser, winners]) => [loser, [...winners].sort((a, b) => a - b)]);
+  return games.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+}
+
+// Every score before FIRST_SHOWN_SEASON, and the ones since then that were new,
+// with the id of the game.
+async function pastScores() {
+  const older = new Set();
+  for (const [season, one, other] of csvRecords(await download(OLDER_SCORES), [
+    "season",
+    "score1",
+    "score2",
+  ])) {
+    if (Number(season) < FIRST_SHOWN_SEASON) {
+      assert.ok(one !== "" && other !== "");
+      older.add(scoreKey(one, other));
+    }
+  }
+  const newer = new Map();
+  const games = await espnGames(FIRST_SHOWN_SEASON, LAST_SEASON);
+  // Fewer in a season means that ESPN left some out.
+  for (let year = FIRST_SHOWN_SEASON; year <= LAST_SEASON; year++) {
+    const count = games.filter(({ season }) => season.year === year).length;
+    const expected = year >= 2021 ? 284 : 267;
+    assert.ok(count >= expected, `${year} has only ${count} games`);
+  }
+  for (const { id, competitions } of games) {
+    const [one, other] = competitions[0].competitors;
+    const key = scoreKey(one.score, other.score);
+    if (!older.has(key) && !newer.has(key)) {
+      newer.set(key, id);
+    }
+  }
+  const byLoser = new Map();
+  for (const key of older) {
+    const [winner, loser] = key.split("-").map(Number);
+    byLoser.set(loser, [...(byLoser.get(loser) ?? []), winner]);
+  }
+  return {
+    older: [...byLoser]
+      .sort(([a], [b]) => a - b)
+      .map(([loser, winners]) => [loser, winners.sort((a, b) => a - b)]),
+    newer: [...newer],
+  };
 }
 
 const bucket = (starts, value) =>
@@ -258,20 +294,28 @@ const directory = new URL("../src/lib/scorigami/", import.meta.url);
 const generated =
   "// Written by scripts/build-scorigami-data.mjs. Don't edit by hand.\n";
 
-const scores = await pastScores();
+const { older, newer } = await pastScores();
 await writeFile(
   new URL("pastScores.generated.ts", directory),
   `${generated}
 // The last season whose scores are all here.
 export const LAST_SEASON = ${LAST_SEASON};
 
-// Each losing score, with every winning score it has been final with.
-export const PAST_SCORES: Record<number, string> = {
-${scores.map(([loser, winners]) => `  ${loser}: "${winners.join(" ")}",`).join("\n")}
+// The scores of the seasons before ${FIRST_SHOWN_SEASON}: each losing score, with every winning
+// score it has been final with.
+export const OLDER_SCORES: Record<number, string> = {
+${older.map(([loser, winners]) => `  ${loser}: "${winners.join(" ")}",`).join("\n")}
+};
+
+// The scores that were new since, in order, with the ESPN id of the game.
+export const NEWER_SCORES: Record<string, string> = {
+${newer.map(([score, id]) => `  "${score}": "${id}",`).join("\n")}
 };
 `,
 );
-console.log(`${sum(scores.map(([, winners]) => winners.length))} scores`);
+console.log(
+  `${sum(older.map(([, winners]) => winners.length))} + ${newer.length} scores`,
+);
 
 const rates = await scoringRates();
 const comments = {

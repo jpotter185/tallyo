@@ -93,11 +93,7 @@ const GameCard: React.FC<GameProps> = ({
             <ChevronUp className="mx-auto h-5 w-5" aria-hidden="true" />
           </>
         ) : (
-          <CompactGameCard
-            game={game}
-            teamOrder={league.teamOrder}
-            showDay={showDay}
-          />
+          <CompactGameCard game={game} league={league} showDay={showDay} />
         )}
       </button>
       {isOpen && (

@@ -8,12 +8,13 @@ import {
   shouldShowGameScore,
 } from "@/lib/gameStatus";
 import { getGameSides, getWinnerId } from "@/lib/gameLayout";
-import { TeamOrder } from "@/lib/leagues/leagueConfig";
+import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 import CompactTeamCard from "../TeamCard/CompactTeamCard";
+import { ScorigamiMark } from "./Scorigami";
 
 interface GameCompactProps {
   game: Game;
-  teamOrder: TeamOrder;
+  league: LeagueRuntimeConfig;
   // Whether a game that hasn't started shows its day. A finished one always
   // does.
   showDay: boolean;
@@ -21,10 +22,10 @@ interface GameCompactProps {
 
 const CompactGameCard: React.FC<GameCompactProps> = ({
   game,
-  teamOrder,
+  league,
   showDay,
 }) => {
-  const { left, right } = getGameSides(game, teamOrder);
+  const { left, right } = getGameSides(game, league.teamOrder);
   const winner = getWinnerId(game);
   const start = new Date(game.isoDate);
 
@@ -64,6 +65,7 @@ const CompactGameCard: React.FC<GameCompactProps> = ({
         </div>
       </div>
       {game.headline && <div className="pt-1 text-sm">{game.headline}</div>}
+      {league.showsScorigami && <ScorigamiMark game={game} />}
     </div>
   );
 };

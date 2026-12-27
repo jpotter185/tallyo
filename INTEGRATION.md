@@ -40,7 +40,7 @@ contract.
 | `GET /api/context` | `GET /api/v1/games/context` or `/api/v1/games/dates` | `mode=season` → `/context`; `mode=date` → `/dates` |
 | `GET /api/leagues` | `GET /api/v1/leagues` | `LeagueMetadata[]` derived from the backend `League` enum |
 | `GET /api/standings` | `GET /api/v1/standings` | Standings groups mapped from ESPN by the backend (cache-only, 30-min evict) |
-| `GET /api/past-scores` | `GET /api/v1/games/context` and `/api/v1/games` | Every NFL final score so far, for the scorigami chance: a stored list through 2025 plus each later season's finished games. Shared for a minute by Vercel's cache |
+| `GET /api/scorigami` | `GET /api/v1/games/context` and `/api/v1/games` | Every NFL final score so far with the id of the game that had it first, for the scorigami chance and marks: a stored list through 2025 plus each later season's finished games. Shared for a minute by Vercel's cache |
 
 All routes share `src/app/api/_lib/backendProxy.ts`: it injects `x-api-key`,
 maps `timezone` → `userTimeZone`, and passes backend errors through untouched.
