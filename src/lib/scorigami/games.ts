@@ -3,15 +3,26 @@ import { isFinalGame, isInProgressGame } from "@/lib/gameStatus";
 import { LiveScore, parseGameClock, scoreKey } from "./chance";
 
 const PLAYOFF_HEADLINE = /Playoffs|[AN]FC Championship|Super Bowl/;
-const AUGUST = 7;
 
-// The Pro Bowl and preseason games aren't NFL results. The Pro Bowl's teams are
-// the conferences, and the regular season hasn't started in August since 1997.
-function countsForScorigami(game: Game): boolean {
-  const isProBowl = [game.awayTeam, game.homeTeam].some(({ abbreviation }) =>
+// The Pro Bowl's teams are the conferences.
+function isProBowl(game: Game): boolean {
+  return [game.awayTeam, game.homeTeam].some(({ abbreviation }) =>
     ["AFC", "NFC"].includes(abbreviation),
   );
-  return !isProBowl && new Date(game.isoDate).getUTCMonth() !== AUGUST;
+}
+
+// Games don't come with their season type, so this goes by the date. In the
+// seasons Tallyo shows, the preseason has ended by September 4 in UTC and the
+// first real game was on September 5 at the earliest.
+function isPreseason(game: Game): boolean {
+  const start = new Date(game.isoDate);
+  const month = start.getUTCMonth() + 1;
+  return month === 8 || (month === 9 && start.getUTCDate() <= 4);
+}
+
+// Neither of those is an NFL result.
+function countsForScorigami(game: Game): boolean {
+  return !isProBowl(game) && !isPreseason(game);
 }
 
 // Null without a number for both teams, so a missing score can't pass for 0.
@@ -45,7 +56,8 @@ export function addFinalScores(first: FirstGames, games: Game[]): FirstGames {
 
 /**
  * The score of a game that ended on one no earlier game had, or null. A score
- * that isn't in the list yet belongs to a game that just ended.
+ * that isn't in the list is taken to be this game's, which just ended. If two
+ * games end on the same new score, both can be marked until the list refreshes.
  */
 export function scorigamiOf(game: Game, first: FirstGames): string | null {
   const scores = scoresOf(game);

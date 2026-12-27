@@ -109,11 +109,12 @@ async function pastScores() {
   }
   const newer = new Map();
   const games = await espnGames(FIRST_SHOWN_SEASON, LAST_SEASON);
-  // The smallest season had 267 games, so fewer means some are missing.
-  assert.ok(
-    games.length >= 267 * (LAST_SEASON - FIRST_SHOWN_SEASON + 1),
-    `only ${games.length} games`,
-  );
+  // Fewer in a season means that ESPN left some out.
+  for (let year = FIRST_SHOWN_SEASON; year <= LAST_SEASON; year++) {
+    const count = games.filter(({ season }) => season.year === year).length;
+    const expected = year >= 2021 ? 284 : 267;
+    assert.ok(count >= expected, `${year} has only ${count} games`);
+  }
   for (const { id, competitions } of games) {
     const [one, other] = competitions[0].competitors;
     const key = scoreKey(one.score, other.score);

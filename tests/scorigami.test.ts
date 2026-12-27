@@ -152,10 +152,12 @@ test("a finished game is a scorigami only when it had the score first", () => {
   // Just ended, so its score isn't in the list yet.
   assert.equal(final({ awayScore: "4" }), "20-4");
   assert.equal(final({ awayScore: "4", gameStatus: "STATUS_HALFTIME" }), null);
-  assert.equal(
-    final({ awayScore: "4", isoDate: "2026-08-15T23:00:00Z" }),
-    null,
-  );
+  // The preseason ran until September 4 in UTC in 2015, and the regular season
+  // has started as early as the 5th, in 2025.
+  const on = (isoDate: string) => final({ awayScore: "4", isoDate });
+  assert.equal(on("2026-08-15T23:00:00Z"), null);
+  assert.equal(on("2015-09-04T02:00:00Z"), null);
+  assert.equal(on("2025-09-05T00:20:00Z"), "20-4");
 });
 
 test("a chance needs a live game that counts, with a clock", () => {
