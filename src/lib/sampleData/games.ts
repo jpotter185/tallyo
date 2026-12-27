@@ -301,8 +301,15 @@ function liveDetails(game: SampleGame): Partial<Game> {
     return {};
   }
   const random = seededRandom(`${game.id}:live`);
+  const { home, away } = scoreOf(plays);
+  const homeChance = Math.min(
+    0.97,
+    Math.max(0.03, 0.5 + (home - away) * (profile === "football" ? 0.04 : 0.2)),
+  );
   const details: Partial<Game> = {
     lastPlay: plays[plays.length - 1]?.text,
+    homeWinPercentage: homeChance.toFixed(3),
+    awayWinPercentage: (1 - homeChance).toFixed(3),
     balls: moment.balls,
     strikes: moment.strikes,
     outs: moment.outs,
