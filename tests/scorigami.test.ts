@@ -6,7 +6,11 @@ import {
   scoreKey,
   scorigamiChance,
 } from "@/lib/scorigami/chance";
-import { finalScoresOf, liveScoreOf } from "@/lib/scorigami/games";
+import {
+  finalScoresOf,
+  isTryPending,
+  liveScoreOf,
+} from "@/lib/scorigami/games";
 import { PAST_SCORES } from "@/lib/scorigami/pastScores.generated";
 import { Game, Team } from "@/types/api-contract";
 
@@ -145,4 +149,26 @@ test("a chance needs a live game that counts, with a clock", () => {
     liveScoreOf(game({ ...live, isoDate: "2026-08-15T23:00:00Z" })),
     null,
   );
+});
+
+test("a try is pending from the touchdown until ESPN has the kick", () => {
+  const pending = (lastPlay?: string) => isTryPending(game({ lastPlay }));
+  // The first two came half a minute apart from a live game.
+  assert.ok(
+    pending(" (Shotgun) A.Jeanty up the middle for 7 yards, TOUCHDOWN."),
+  );
+  assert.ok(!pending("(Matt Gay Kick)"));
+  assert.ok(
+    !pending(
+      "A.Estime left guard for 1 yard, TOUCHDOWN. C.Smyth extra point is GOOD, Center-Z.Wood.",
+    ),
+  );
+  assert.ok(
+    !pending("TOUCHDOWN. TWO-POINT CONVERSION ATTEMPT. ATTEMPT FAILS."),
+  );
+  assert.ok(!pending("J.Doe for 9 yards, TOUCHDOWN NULLIFIED by Penalty"));
+  assert.ok(
+    !pending("J.Doe, TOUCHDOWN. The play was REVERSED. J.Doe to LV 1."),
+  );
+  assert.ok(!pending(undefined));
 });

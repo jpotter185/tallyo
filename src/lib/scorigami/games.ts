@@ -6,7 +6,7 @@ const PLAYOFF_HEADLINE = /Playoffs|[AN]FC Championship|Super Bowl/;
 const AUGUST = 7;
 
 // The Pro Bowl and preseason games aren't NFL results. The Pro Bowl's teams are
-// the conferences, and the regular season has never started before September.
+// the conferences, and the regular season hasn't started in August since 1997.
 function countsForScorigami(game: Game): boolean {
   const isProBowl = [game.awayTeam, game.homeTeam].some(({ abbreviation }) =>
     ["AFC", "NFC"].includes(abbreviation),
@@ -49,4 +49,19 @@ export function liveScoreOf(game: Game): LiveScore | null {
     home: scores[1],
     isPlayoff: PLAYOFF_HEADLINE.test(game.headline ?? ""),
   };
+}
+
+/**
+ * Whether a touchdown is in but its try isn't. ESPN adds the 6 points first and
+ * the rest about half a minute later, so for that long the score can look like a
+ * new one that the extra point undoes. Seen from the last play alone, so a
+ * timeout before the try hides it.
+ */
+export function isTryPending(game: Game): boolean {
+  // A reversed call comes first in the text, with the one that stands after it.
+  const play = game.lastPlay?.split("REVERSED").at(-1) ?? "";
+  return (
+    /TOUCHDOWN(?! NULLIFIED)/.test(play) &&
+    !/extra point|conversion/i.test(play)
+  );
 }

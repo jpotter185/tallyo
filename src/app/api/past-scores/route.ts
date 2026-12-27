@@ -3,11 +3,7 @@ import { getLeagueConfigById, parseLeagueId } from "@/lib/leagues/leagueConfig";
 import { finalScoresOf } from "@/lib/scorigami/games";
 import { LAST_SEASON, PAST_SCORES } from "@/lib/scorigami/pastScores.generated";
 import { CurrentContext, Game } from "@/types/api-contract";
-import {
-  jsonBody,
-  passthroughError,
-  proxyBackend,
-} from "@/app/api/_lib/backendProxy";
+import { passthroughError, proxyBackend } from "@/app/api/_lib/backendProxy";
 
 // The preseason (1) doesn't count.
 const SEASON_TYPES = ["2", "3"];
@@ -49,17 +45,18 @@ export async function GET(request: Request) {
       ),
     ),
   );
-  // Without one of these, a score that has happened would pass for new.
+  // Without one of these, a score that has happened would pass for new. That's
+  // also why an answer without games in it has to fail below.
   const failed = responses.find((response) => !response.ok);
   if (failed) {
     return passthroughError(failed);
   }
-  const pages = await Promise.all(
-    responses.map((response) => jsonBody<{ content?: Game[] }>(response, {})),
+  const pages: { content: Game[] }[] = await Promise.all(
+    responses.map((response) => response.json()),
   );
   const scores = new Set([
     ...scoresThroughLastSeason,
-    ...pages.flatMap(({ content }) => finalScoresOf(content ?? [])),
+    ...pages.flatMap(({ content }) => finalScoresOf(content)),
   ]);
   return NextResponse.json([...scores], {
     // Shared by everyone watching, so the backend gets this once a minute.

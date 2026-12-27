@@ -157,7 +157,9 @@ function bucket(starts: number[], value: number): number {
   return index;
 }
 
-const LEAD_LIMIT = LEAD_STARTS[LEAD_STARTS.length - 1] + 6;
+const MAX_TRY_LEAD = (TRIES.length - 1) / 2;
+// A bigger lead either way changes none of the rates.
+const LEAD_LIMIT = MAX_TRY_LEAD + 6;
 const LEADS = 2 * LEAD_LIMIT + 1;
 const POINTS = [2, 3, 6, 7, 8];
 
@@ -166,14 +168,13 @@ const POINTS = [2, 3, 6, 7, 8];
 function stepChances(time: number, minutes: number): Float64Array {
   const row = bucket(TIME_STARTS, time);
   const tries = time >= 3 * QUARTER ? LATE_TRIES : TRIES;
-  const maxTryLead = (tries.length - 1) / 2;
   const result = new Float64Array(LEADS * POINTS.length);
   for (let index = 0; index < LEADS; index++) {
     const lead = index - LEAD_LIMIT;
     const column = bucket(LEAD_STARTS, lead);
     const touchdown = TOUCHDOWNS[row][column] * minutes;
-    const tryLead = Math.max(-maxTryLead, Math.min(maxTryLead, lead + 6));
-    const shares = tries[tryLead + maxTryLead];
+    const tryLead = Math.max(-MAX_TRY_LEAD, Math.min(MAX_TRY_LEAD, lead + 6));
+    const shares = tries[tryLead + MAX_TRY_LEAD];
     result.set(
       [
         SAFETIES * minutes,
