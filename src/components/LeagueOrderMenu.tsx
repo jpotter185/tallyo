@@ -7,8 +7,6 @@ interface LeagueOrderMenuProps {
   // Every league in the person's own order (or the default), not the
   // in-season order.
   savedOrder: LeagueRuntimeConfig[];
-  // The leagues to list, in the same order: the ones that have a header tab.
-  leagues: LeagueRuntimeConfig[];
   inSeasonIds: Set<LeagueId> | null;
   prefs: LeagueOrderPrefs;
   hasSavedPrefs: boolean;
@@ -64,7 +62,6 @@ function groupLeagues(
 
 const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
   savedOrder,
-  leagues,
   inSeasonIds,
   prefs,
   hasSavedPrefs,
@@ -99,7 +96,7 @@ const LeagueOrderMenu: React.FC<LeagueOrderMenuProps> = ({
   }, [isOpen]);
 
   const allIds = savedOrder.map((league) => league.id);
-  const groups = groupLeagues(leagues, inSeasonIds, prefs.alwaysUseMyOrder);
+  const groups = groupLeagues(savedOrder, inSeasonIds, prefs.alwaysUseMyOrder);
 
   const move = (groupIds: LeagueId[], index: number, offset: -1 | 1) => {
     const target = index + offset;

@@ -98,7 +98,7 @@ export function isLiveDashboardGame(game: Game): boolean {
     isFinalGame(game.gameStatus) ||
     isCalledOffGame(game.gameStatus) ||
     !!game.winner ||
-    game.final === true
+    game.finalGame === true
   ) {
     return false;
   }

@@ -33,8 +33,6 @@ export interface LeagueRuntimeConfig {
   supportsLiveDetails: boolean;
   supportsPlayerStats: boolean;
   teamOrder: TeamOrder;
-  showInHeader: boolean;
-  showInDashboard: boolean;
   contextMode: LeagueContextMode;
   statsProfile?: string;
   seasonTypes: Map<string, string>;
@@ -324,8 +322,6 @@ export function buildLeagueConfigs(
       supportsLiveDetails: league.supportsLiveDetails,
       supportsPlayerStats: league.supportsPlayerStats,
       teamOrder: league.teamOrder,
-      showInHeader: league.showInHeader,
-      showInDashboard: league.showInDashboard,
       contextMode: league.contextMode as LeagueContextMode,
       statsProfile: league.statsProfile,
       seasonTypes: preset.seasonTypes,

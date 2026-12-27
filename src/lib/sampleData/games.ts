@@ -225,8 +225,6 @@ function toTeam(
     logo: team.logo,
     location: team.location,
     record: recordText(team),
-    conference: team.conference,
-    division: team.division,
     ranking,
     score,
   };
@@ -363,7 +361,6 @@ function undecidedGame(
     headline,
     gameStatus: "STATUS_SCHEDULED",
     finalGame: false,
-    final: false,
   };
 }
 
@@ -413,7 +410,6 @@ export function toGame(game: SampleGame, start: Date, headline?: string): Game {
     gameStatus: status,
     stats: started ? teamStats(game) : undefined,
     finalGame: isFinal,
-    final: isFinal,
     homeRecordAtTimeOfGame: recordText(teams.home),
     awayRecordAtTimeOfGame: recordText(teams.away),
     ...liveDetails(game),
