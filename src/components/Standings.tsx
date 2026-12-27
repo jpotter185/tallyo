@@ -3,6 +3,7 @@ import { HeaderConstants } from "../types/StandingsConstants";
 import { StandingsGroup, StandingsTeam } from "@/types/api-contract";
 import { StandingsLayout } from "@/lib/leagues/leagueConfig";
 import CollapsableSection from "./CollapsableSection";
+import PlayoffMark, { PlayoffKey } from "./PlayoffMark";
 import TeamLogo from "./TeamLogo";
 
 interface StandingsProps {
@@ -96,7 +97,10 @@ const TEAM_COLUMN: StandingsColumn = {
   render: (team) => (
     <span className="flex shrink-0 items-center gap-1">
       <TeamLogo logo={team.logo} />
-      {team.abbreviation}
+      <span className="flex flex-col items-start leading-tight">
+        {team.abbreviation}
+        <PlayoffMark team={team} />
+      </span>
     </span>
   ),
   sticky: true,
@@ -599,6 +603,7 @@ const Standings: React.FC<StandingsProps> = ({
             : "Couldn't load the standings."}
         </div>
       )}
+      <PlayoffKey teams={standings.flatMap(({ teams }) => teams)} />
       {standings.map((standing) => (
         <div key={standing.groupName}>
           <CollapsableSection

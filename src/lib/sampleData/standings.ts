@@ -3,6 +3,60 @@ import { LeagueId } from "@/lib/leagues/leagueConfig";
 import { seededRandom } from "./random";
 import { SampleTeam, recordText, sampleTeams } from "./teams";
 
+const IN = "Clinched Playoff Berth";
+const DIVISION = "Clinched Division";
+const WILD_CARD = "Clinched Wild Card";
+const BEST_RECORD = "Clinched Best League Record";
+const OUT = "Eliminated from Playoff Contention";
+
+// ESPN's words for the teams whose season is decided, by abbreviation. Baseball
+// is over, so it has every team. Soccer and college have none, as at ESPN.
+const PLAYOFF_STATUS_TEXTS: Record<string, Record<string, string>> = {
+  nfl: {
+    BUF: DIVISION,
+    JAX: DIVISION,
+    SF: DIVISION,
+    DEN: IN,
+    CHI: IN,
+    DET: IN,
+    DAL: OUT,
+  },
+  nhl: { CAR: IN, NJ: IN, MIN: IN, EDM: IN, CHI: OUT, VAN: OUT },
+  mlb: {
+    NYY: WILD_CARD,
+    BOS: WILD_CARD,
+    TB: BEST_RECORD,
+    CLE: DIVISION,
+    DET: OUT,
+    CHW: WILD_CARD,
+    HOU: DIVISION,
+    SEA: OUT,
+    TEX: OUT,
+    PHI: WILD_CARD,
+    ATL: DIVISION,
+    NYM: OUT,
+    MIL: BEST_RECORD,
+    CHC: WILD_CARD,
+    CIN: OUT,
+    LAD: DIVISION,
+    SD: WILD_CARD,
+    SF: OUT,
+  },
+};
+
+function playoffStatusOf(
+  league: LeagueId,
+  team: SampleTeam,
+): Pick<StandingsTeam, "playoffStatus" | "playoffStatusText"> {
+  const text = PLAYOFF_STATUS_TEXTS[league]?.[team.abbreviation];
+  return text
+    ? {
+        playoffStatus: text === OUT ? "ELIMINATED" : "CLINCHED",
+        playoffStatusText: text,
+      }
+    : {};
+}
+
 const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 
 const winPercent = ({ wins, losses, ties }: SampleTeam) =>
@@ -138,6 +192,7 @@ export function sampleStandings(league: LeagueId): StandingsGroup[] {
           division: team.division,
           record: recordText(team),
           differential: signed(team.pointsFor - team.pointsAgainst),
+          ...playoffStatusOf(league, team),
           stats: statsFor(league, team, leader),
         };
       }),
