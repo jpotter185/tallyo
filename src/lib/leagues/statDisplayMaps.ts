@@ -24,7 +24,7 @@ export const footballStatsToDisplay: TeamStat[] = [
   { key: "firstDowns", label: "1st Downs", isMain: true },
   {
     key: "totalPenaltiesYards",
-    label: "Penalties",
+    label: "Penalties-Yards",
     scale: "yards",
     isMain: true,
   },

@@ -8,9 +8,16 @@ export type ModeColors = Record<Mode, string>;
 
 // The game card's background: bg-neutral-300 and dark:bg-neutral-700.
 const CARD: Record<Mode, Rgb> = { light: [212, 212, 212], dark: [64, 64, 64] };
-const NEUTRAL: Record<Mode, Rgb> = {
-  light: [82, 82, 82],
-  dark: [212, 212, 212],
+// Two each, so that two teams without colors still differ.
+const GRAYS: Record<Mode, [Rgb, Rgb]> = {
+  light: [
+    [82, 82, 82],
+    [23, 23, 23],
+  ],
+  dark: [
+    [212, 212, 212],
+    [143, 143, 143],
+  ],
 };
 // What accessibility guidelines ask of a shape against its background.
 const MIN_CONTRAST = 3;
@@ -77,7 +84,7 @@ function shade(color: Rgb, mode: Mode): Rgb {
 }
 
 // Best first: the team's own two colors where they stand out from the card, a
-// shade of the main one, and a gray that always works.
+// shade of the main one, and grays that always work.
 function choicesFor(team: Team, mode: Mode): Rgb[] {
   const own = [team.primaryColor, team.alternateColor]
     .map(parseHex)
@@ -85,7 +92,7 @@ function choicesFor(team: Team, mode: Mode): Rgb[] {
   return [
     ...own.filter((color) => contrast(color, CARD[mode]) >= MIN_CONTRAST),
     ...own.slice(0, 1).map((color) => shade(color, mode)),
-    NEUTRAL[mode],
+    ...GRAYS[mode],
   ];
 }
 
@@ -99,7 +106,7 @@ function pickPair(left: Team, right: Team, mode: Mode): [Rgb, Rgb] {
       }
     }
   }
-  return [leftChoices[0], NEUTRAL[mode]];
+  return GRAYS[mode];
 }
 
 /**

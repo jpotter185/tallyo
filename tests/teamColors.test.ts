@@ -18,12 +18,20 @@ test("a team's own colors are used when they can be read", () => {
   assert.equal(right.dark, "#a5acaf");
 });
 
-test("teams without colors get a gray, and never the same one twice", () => {
-  const { left, right } = getTeamColors(team(), team("c8102e", "c8102e"));
-  assert.notEqual(left.light, right.light);
-  assert.notEqual(left.dark, right.dark);
-  const none = getTeamColors(team("", "not a color"), team());
-  assert.match(none.left.light, /^#[0-9a-f]{6}$/);
+test("teams without usable colors get grays, never the same one", () => {
+  const pairs = [
+    [team(), team("c8102e", "c8102e")],
+    [team("", "not a color"), team()],
+    // A silver close to the gray for dark mode.
+    [team("592d82", "b1b3b3"), team()],
+  ];
+  for (const [one, other] of pairs) {
+    const { left, right } = getTeamColors(one, other);
+    assert.notEqual(left.light, right.light);
+    assert.notEqual(left.dark, right.dark);
+    assert.match(left.light, /^#[0-9a-f]{6}$/);
+    assert.match(right.dark, /^#[0-9a-f]{6}$/);
+  }
 });
 
 const luminance = (css: string) => {

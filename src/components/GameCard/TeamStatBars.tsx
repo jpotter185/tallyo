@@ -72,7 +72,6 @@ const TeamStatBars: React.FC<TeamStatBarsProps> = ({ left, right, rows }) => {
       {canShowMore && (
         <button
           type="button"
-          aria-expanded={showsAll}
           onClick={() => setShowsAll((shows) => !shows)}
           className="min-h-11 w-full border-t px-3 font-medium cursor-pointer touch-manipulation focus-visible:-outline-offset-2"
         >
