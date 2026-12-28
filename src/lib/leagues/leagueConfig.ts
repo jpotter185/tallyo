@@ -1,5 +1,6 @@
 import { LeagueMetadata } from "@/types/api-contract";
 import {
+  TeamStat,
   baseballStatsToDisplay,
   footballStatsToDisplay,
   hockeyStatsToDisplay,
@@ -48,7 +49,7 @@ export interface LeagueRuntimeConfig {
   // Shows the chance that a live game ends on a score the league never had, and
   // marks the finished games that did.
   showsScorigami: boolean;
-  statsToDisplay: Map<string, string>;
+  statsToDisplay: TeamStat[];
   standingsLayout: StandingsLayout;
   showTimeouts: boolean;
   scoringPlayPeriodLabel: PeriodLabel;
@@ -294,7 +295,7 @@ const SCORING_PLAY_PERIOD_LABELS: Record<string, PeriodLabel> = {
   },
 };
 
-function getStatsMapForProfile(profile?: string): Map<string, string> {
+function getStatsForProfile(profile?: string): TeamStat[] {
   if (profile === "hockey") {
     return hockeyStatsToDisplay;
   }
@@ -336,7 +337,7 @@ export function buildLeagueConfigs(
       playoffRounds: preset.playoffRounds ?? [],
       conferenceLabels: preset.conferenceLabels,
       showsScorigami: preset.showsScorigami ?? false,
-      statsToDisplay: getStatsMapForProfile(league.statsProfile),
+      statsToDisplay: getStatsForProfile(league.statsProfile),
       standingsLayout: STANDINGS_LAYOUTS[league.id] ?? "default",
       showTimeouts: league.statsProfile === "football",
       scoringPlayPeriodLabel:

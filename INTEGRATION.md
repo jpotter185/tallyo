@@ -95,8 +95,8 @@ that flow backend → frontend at runtime:
 - The backend flags are **authoritative** — the old client-side force-enable of
   NHL/MLS standings is gone; those leagues now report `supportsStandings=true`
   from the enum itself.
-- Presentation-only maps (team-stat labels per `statsProfile` in
-  `src/lib/leagues/statDisplayMaps.ts`; `STANDINGS_LAYOUTS` and
+- Presentation-only maps (the team stats per `statsProfile`, with how each one's
+  bar compares, in `src/lib/leagues/statDisplayMaps.ts`; `STANDINGS_LAYOUTS` and
   `SCORING_PLAY_PERIOD_LABELS` in `leagueConfig.ts`, which pick the standings
   columns in `Standings.tsx` and how scoring-play periods read) stay
   client-side, keyed by backend metadata. Game cards get the whole league

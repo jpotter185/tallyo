@@ -140,6 +140,10 @@ function footballTeamStats(game: SampleGame, side: Side) {
     thirdDownEff: `${random.int(2, 6)}-${random.int(8, 14)}`,
     fourthDownEff: `${random.int(0, 1)}-${random.int(1, 2)}`,
     totalPenaltiesYards: `${random.int(2, 8)}-${random.int(15, 70)}`,
+    // ESPN has none for college.
+    ...(game.league === "nfl" && {
+      redZoneAttempts: `${random.int(0, 2)}-${random.int(2, 4)}`,
+    }),
   };
 }
 
@@ -358,11 +362,13 @@ function hockeyTeamStats(game: SampleGame, side: Side) {
   const faceoffPercent = side === "away" ? awayFaceoffs : 100 - awayFaceoffs;
   const opportunities = random.int(1, 5);
   const powerPlayGoals = Math.min(1, sidePlays(game, side).length);
+  const penalties = random.int(1, 6);
   return {
     shotsTotal: String(sidePlays(game, side).length + scaled(18, 32)),
     faceoffPercent: `${faceoffPercent}.0`,
     faceoffsWon: String(Math.round(faceoffPercent * 0.6 * share)),
-    penalties: String(random.int(1, 6)),
+    penalties: String(penalties),
+    penaltyMinutes: String(penalties * 2),
     powerPlayPct: average(powerPlayGoals * 100, opportunities),
     powerPlayOpportunities: String(opportunities),
     powerPlayGoals: String(powerPlayGoals),

@@ -223,6 +223,8 @@ function toTeam(
     name: team.name,
     abbreviation: team.abbreviation,
     logo: team.logo,
+    primaryColor: team.primaryColor,
+    alternateColor: team.alternateColor,
     location: team.location,
     record: recordText(team),
     ranking,

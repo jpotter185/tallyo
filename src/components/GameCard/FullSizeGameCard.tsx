@@ -9,6 +9,7 @@ import {
 import CollapsableSection from "../CollapsableSection";
 import SegmentedControl from "../SegmentedControl";
 import Scorigami from "./Scorigami";
+import TeamStatBars from "./TeamStatBars";
 import { dateFormatter } from "@/lib/format/dateFormatter";
 import {
   isScheduledGame,
@@ -16,6 +17,7 @@ import {
 } from "@/lib/gameStatus";
 import { GameSide, getGameSides } from "@/lib/gameLayout";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
+import { toTeamStatRows } from "@/lib/teamStats";
 
 // Turns "kickReturns" into "Kick Returns".
 const categoryTitle = (category: string): string =>
@@ -85,7 +87,6 @@ const FullSizeGameCard: React.FC<GameProps> = ({
   league,
 }) => {
   const { left, right } = getGameSides(game, league.teamOrder);
-  const { statsToDisplay } = league;
   const [pickedSide, setPickedSide] = useState<GameSide["statSide"] | null>(
     null,
   );
@@ -93,15 +94,11 @@ const FullSizeGameCard: React.FC<GameProps> = ({
   const canShowOdds = league.supportsOdds && !!game.gameOdd?.spreadText;
   const renderedStatNames = new Set<string>();
 
-  // Rows with no number for either team are left out.
-  const teamStatRows = Array.from(statsToDisplay.entries())
-    .map(([key, label]) => ({
-      key,
-      label,
-      left: game.stats?.[left.statSide]?.[key],
-      right: game.stats?.[right.statSide]?.[key],
-    }))
-    .filter((row) => row.left || row.right);
+  const teamStatRows = toTeamStatRows(
+    league.statsToDisplay,
+    game.stats?.[left.statSide],
+    game.stats?.[right.statSide],
+  );
 
   const groupsOf = (side: GameSide) =>
     playerGroups.filter((group) => group.teamId === side.team.teamKey.teamId);
@@ -331,23 +328,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
         />
       )}
       {teamStatRows.length > 0 && isTeamStatsOpen && (
-        <div className="border rounded overflow-hidden divide-y break-words">
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] text-center divide-x font-semibold">
-            <div className="py-1.5">{left.team.abbreviation}</div>
-            <div className="py-1.5">Team Stats</div>
-            <div className="py-1.5">{right.team.abbreviation}</div>
-          </div>
-          {teamStatRows.map((row) => (
-            <div
-              className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] text-center divide-x"
-              key={row.key}
-            >
-              <div className="px-1 py-1.5">{row.left}</div>
-              <div className="px-1 py-1.5">{row.label}</div>
-              <div className="px-1 py-1.5">{row.right}</div>
-            </div>
-          ))}
-        </div>
+        <TeamStatBars left={left} right={right} rows={teamStatRows} />
       )}
       <br />
       <div className="flex flex-col place-items-center items-center justify-center">
