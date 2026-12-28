@@ -102,6 +102,8 @@ export interface components {
       division?: string;
       record?: string;
       differential?: string;
+      playoffStatus?: "CLINCHED" | "ELIMINATED";
+      playoffStatusText?: string;
       stats: { [key: string]: string };
     };
     StandingsGroup: {
