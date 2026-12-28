@@ -219,7 +219,6 @@ function toTeam(
 ): Team {
   return {
     teamKey: { teamId: team.id, league },
-    id: String(team.id),
     name: team.name,
     abbreviation: team.abbreviation,
     logo: team.logo,
@@ -249,7 +248,6 @@ function collegeRanking(
 function undecidedTeam(league: LeagueId): Team {
   return {
     teamKey: { teamId: -1, league },
-    id: "-1",
     name: "TBD",
     abbreviation: "TBD",
     logo: "",
@@ -346,15 +344,13 @@ function undecidedGame(
   start: Date,
   headline?: string,
 ): Game {
-  const isoDate = toIsoTime(start);
   return {
     id,
     league: league as Game["league"],
     homeTeam: undecidedTeam(league),
     awayTeam: undecidedTeam(league),
     stadiumName: "Championship Stadium",
-    isoDate,
-    date: isoDate,
+    isoDate: toIsoTime(start),
     homeScore: "0",
     awayScore: "0",
     channel: CHANNELS[slot % CHANNELS.length],
@@ -372,7 +368,6 @@ export function toGame(game: SampleGame, start: Date, headline?: string): Game {
   const { status, shortPeriod } = statusOf(game);
   const { home, away } = scoreOf(game.plays);
   const isFinal = state === "final";
-  const isoDate = toIsoTime(start);
   const winner =
     !isFinal || home === away
       ? undefined
@@ -396,8 +391,7 @@ export function toGame(game: SampleGame, start: Date, headline?: string): Game {
     ),
     stadiumName: `${teams.home.location} ${VENUE_NAMES[game.profile]}`,
     location: teams.home.location,
-    isoDate,
-    date: isoDate,
+    isoDate: toIsoTime(start),
     homeScore: String(home),
     awayScore: String(away),
     period: shortPeriod,

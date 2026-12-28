@@ -41,7 +41,6 @@ const chance = (away: number, home: number, secondsLeft: number) =>
 
 const team = (abbreviation: string): Team => ({
   teamKey: { teamId: 1, league: "nfl" },
-  id: "1",
   name: "",
   abbreviation,
   logo: "",
@@ -53,7 +52,6 @@ const game = (fields: Partial<Game>): Game => ({
   awayTeam: team("TEN"),
   homeTeam: team("LV"),
   isoDate: "2026-12-27T21:05:00Z",
-  date: "2026-12-27T21:05:00Z",
   awayScore: "17",
   homeScore: "20",
   gameStatus: "STATUS_FINAL",

@@ -19,7 +19,6 @@ const BIG_TEN = "conference:Big Ten Conference";
 
 const team = (teamId: number, ranking?: string): Team => ({
   teamKey: { teamId, league: "cfb" },
-  id: String(teamId),
   name: "",
   abbreviation: "",
   logo: "",
@@ -33,7 +32,6 @@ const game = (id: string, awayTeam: Team, homeTeam: Team): Game => ({
   awayTeam,
   homeTeam,
   isoDate: "2026-11-14T17:00:00Z",
-  date: "2026-11-14T17:00:00Z",
 });
 
 const group = (groupName: string, ...ids: number[]): StandingsGroup => ({
