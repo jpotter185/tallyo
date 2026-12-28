@@ -14,7 +14,6 @@ const rounds = cfb.playoffRounds;
 function game(isoDate: string, gameStatus: string, headline?: string): Game {
   const team = {
     teamKey: { teamId: 1, league: "cfb" },
-    id: "1",
     name: "TBD",
     abbreviation: "TBD",
     logo: "",
@@ -26,7 +25,6 @@ function game(isoDate: string, gameStatus: string, headline?: string): Game {
     homeTeam: team,
     awayTeam: team,
     isoDate,
-    date: isoDate,
     gameStatus,
     headline,
   };
