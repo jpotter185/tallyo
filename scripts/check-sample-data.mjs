@@ -151,6 +151,11 @@ await withApp({ VERCEL_ENV: "preview", BACKEND_URL: "" }, async () => {
         );
       } else if (game.gameStatus !== "STATUS_POSTPONED") {
         assert.equal(details.seasonLeaders.length, 0, `${game.id} has started`);
+        // What the team stat bars are drawn from.
+        for (const side of [game.stats?.homeStats, game.stats?.awayStats]) {
+          assert.ok(Object.keys(side ?? {}).length >= 8, `${game.id} stats`);
+        }
+        assert.ok(game.homeTeam.primaryColor, `${game.id} team colors`);
       }
       // A table has the team's total once the game has started, never on a lineup.
       for (const { category, labels, totals } of details.players) {

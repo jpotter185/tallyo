@@ -6,6 +6,8 @@ export interface SampleTeam {
   name: string;
   location: string;
   logo: string;
+  primaryColor: string;
+  alternateColor: string;
   conference: string;
   division: string;
   wins: number;
@@ -942,6 +944,120 @@ const ROWS: Record<string, TeamRow[]> = {
   ],
 };
 
+// ESPN's colors for each team, by its id.
+const COLORS: Record<string, Record<number, [main: string, other: string]>> = {
+  nfl: {
+    2: ["00338d", "d50a0a"],
+    7: ["0a2343", "fc4c02"],
+    30: ["007487", "d7a22a"],
+    4: ["fb4f14", "000000"],
+    23: ["000000", "ffb612"],
+    12: ["e31837", "ffb612"],
+    17: ["002a5c", "c60c30"],
+    5: ["472a08", "ff3c00"],
+    25: ["aa0000", "b3995d"],
+    3: ["0b1c3a", "e64100"],
+    19: ["003c7f", "c9243f"],
+    29: ["0085ca", "000000"],
+    8: ["0076b6", "bbbbbb"],
+    26: ["002a5c", "69be28"],
+    9: ["204e32", "ffb612"],
+    6: ["002a5c", "b0b7bc"],
+  },
+  cfb: {
+    194: ["ba0c2f", "a8adb4"],
+    2294: ["231f20", "fcd116"],
+    84: ["970310", "ffffff"],
+    2483: ["00934b", "fff41b"],
+    275: ["a00000", "ffffff"],
+    264: ["33006f", "e8d3a2"],
+    61: ["ba0c2f", "2c2a29"],
+    251: ["af5c37", "ffffff"],
+    2633: ["ff8200", "ffffff"],
+    333: ["9e1b32", "ffffff"],
+    2: ["002b5c", "f26522"],
+    254: ["be0000", "ffffff"],
+    2641: ["da291c", "000000"],
+    252: ["0047ba", "002e5d"],
+    12: ["cc0033", "003366"],
+    248: ["c8102e", "ffffff"],
+    235: ["004991", "8e908f"],
+    2426: ["00225b", "b5a67c"],
+    2390: ["f47423", "035131"],
+    154: ["ceb888", "2c2a29"],
+    97: ["c9001f", "ffffff"],
+    228: ["f56600", "ffffff"],
+    259: ["6a2c3e", "cf4520"],
+    87: ["062340", "c99700"],
+    2649: ["0b2240", "ffcd00"],
+    193: ["c41230", "ffffff"],
+    2439: ["cf0a2c", "cac8c8"],
+    2005: ["003594", "ffffff"],
+    68: ["0033a0", "d64309"],
+    204: ["dc4405", "000000"],
+    256: ["450084", "cbb677"],
+    2026: ["000000", "ffcd00"],
+  },
+  nhl: {
+    29: ["002d62", "e31937"],
+    14: ["dd1a32", "b79257"],
+    26: ["e51937", "002d62"],
+    20: ["003e7e", "ffffff"],
+    10: ["c41230", "013a81"],
+    1: ["231f20", "fdb71a"],
+    7: ["e30426", "000000"],
+    11: ["e30b2b", "000000"],
+    12: ["00529b", "f47d31"],
+    16: ["000000", "fdb71a"],
+    30: ["124734", "ae122a"],
+    17: ["860038", "005ea3"],
+    9: ["20864c", "000000"],
+    27: ["fdba31", "002d62"],
+    4: ["e31937", "000000"],
+    6: ["00205b", "ff4c00"],
+    37: ["344043", "b4975a"],
+    18: ["00788a", "070707"],
+    8: ["121212", "a2aaad"],
+    22: ["003e7e", "008752"],
+  },
+  mls: {
+    183: ["000000", "fedd00"],
+    18986: ["ece83a", "1f1646"],
+    20232: ["231f20", "f7b5cd"],
+    182: ["7ccdef", "ff0000"],
+    21300: ["0085ca", "000000"],
+    10739: ["051f31", "e0d0a6"],
+    18267: ["003087", "fe5000"],
+    9727: ["ffffff", "12284c"],
+    185: ["c6093b", "001f5b"],
+    21812: ["ec1458", "001544"],
+    18966: ["000000", "c7a36f"],
+    9723: ["2c5234", "c99700"],
+    9726: ["2dc84d", "0033a0"],
+    22529: ["697a7C", "F89E1A"],
+  },
+  mlb: {
+    10: ["132448", "c4ced4"],
+    2: ["0d2b56", "bd3039"],
+    30: ["092c5c", "8fbce6"],
+    5: ["002b5c", "e31937"],
+    6: ["0a2240", "ff4713"],
+    4: ["000000", "c4ced4"],
+    18: ["002d62", "eb6e1f"],
+    12: ["005c5c", "0c2c56"],
+    13: ["003278", "c0111f"],
+    22: ["e81828", "003278"],
+    15: ["0c2340", "ba0c2f"],
+    21: ["002d72", "ff5910"],
+    8: ["13294b", "ffc72c"],
+    16: ["0e3386", "cc3433"],
+    17: ["c6011f", "ffffff"],
+    19: ["005a9c", "ffffff"],
+    25: ["2f241d", "ffc425"],
+    26: ["000000", "fd5a1e"],
+  },
+};
+
 // ESPN names logo files by abbreviation in the pro leagues and by team id in
 // college and soccer.
 const LOGO_PATHS: Record<string, (id: number, abbreviation: string) => string> =
@@ -983,12 +1099,15 @@ export function sampleTeams(league: LeagueId): SampleTeam[] {
       pointsAgainst,
     ]) => {
       const [wins, losses, ties = null] = record.split("-").map(Number);
+      const [primaryColor, alternateColor] = COLORS[league][id];
       return {
         id,
         abbreviation,
         name,
         location,
         logo: `https://a.espncdn.com/i/teamlogos/${LOGO_PATHS[league](id, abbreviation)}.png`,
+        primaryColor,
+        alternateColor,
         conference: conferenceOf(league, division),
         division,
         wins,

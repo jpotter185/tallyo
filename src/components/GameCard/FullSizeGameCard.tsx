@@ -8,7 +8,11 @@ import {
 } from "@/types/api-contract";
 import CollapsableSection from "../CollapsableSection";
 import SegmentedControl from "../SegmentedControl";
+import ScoringPlayList from "./ScoringPlayList";
 import Scorigami from "./Scorigami";
+import StatLeaderList from "./StatLeaderList";
+import TeamStatBars from "./TeamStatBars";
+import { MUTED_TEXT, PANEL, PANEL_BACKGROUND } from "./panel";
 import { dateFormatter } from "@/lib/format/dateFormatter";
 import {
   isScheduledGame,
@@ -16,6 +20,7 @@ import {
 } from "@/lib/gameStatus";
 import { GameSide, getGameSides } from "@/lib/gameLayout";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
+import { toTeamStatRows } from "@/lib/teamStats";
 
 // Turns "kickReturns" into "Kick Returns".
 const categoryTitle = (category: string): string =>
@@ -28,23 +33,23 @@ const nameClass = "block w-max max-w-[45vw] whitespace-normal break-words";
 
 // The team's line under a table's players, with ESPN's totals as they come, since
 // what counts differs by league (sacks lower passing yards in the NFL and rushing
-// yards in college). A table without them has no line. It draws the line above
-// itself, since the last player has none.
+// yards in college). A table without them has no line. A shade sets it
+// off from the players.
 const TotalRow: React.FC<{ totals?: string[] }> = ({ totals }) =>
   !!totals?.length && (
     <tfoot>
-      <tr className="font-semibold">
+      <tr className="bg-neutral-100 font-semibold dark:bg-neutral-900">
         {/* Not "Team", which some college tables list as a player. */}
         <th
           scope="row"
-          className="sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-t-2 px-1.5 py-2 text-left"
+          className="sticky left-0 bg-neutral-100 dark:bg-neutral-900 px-3 py-2 text-left"
         >
           Total
         </th>
         {totals.map((value, index) => (
           <td
             key={index}
-            className="border-t-2 px-1.5 py-2 text-right tabular-nums"
+            className="px-2 py-2 text-right tabular-nums last:pr-3"
           >
             {value}
           </td>
@@ -85,23 +90,16 @@ const FullSizeGameCard: React.FC<GameProps> = ({
   league,
 }) => {
   const { left, right } = getGameSides(game, league.teamOrder);
-  const { statsToDisplay } = league;
   const [pickedSide, setPickedSide] = useState<GameSide["statSide"] | null>(
     null,
   );
-  const isBaseball = league.statsProfile === "baseball";
   const canShowOdds = league.supportsOdds && !!game.gameOdd?.spreadText;
-  const renderedStatNames = new Set<string>();
 
-  // Rows with no number for either team are left out.
-  const teamStatRows = Array.from(statsToDisplay.entries())
-    .map(([key, label]) => ({
-      key,
-      label,
-      left: game.stats?.[left.statSide]?.[key],
-      right: game.stats?.[right.statSide]?.[key],
-    }))
-    .filter((row) => row.left || row.right);
+  const teamStatRows = toTeamStatRows(
+    league.statsToDisplay,
+    game.stats?.[left.statSide],
+    game.stats?.[right.statSide],
+  );
 
   const groupsOf = (side: GameSide) =>
     playerGroups.filter((group) => group.teamId === side.team.teamKey.teamId);
@@ -137,6 +135,17 @@ const FullSizeGameCard: React.FC<GameProps> = ({
         </div>
       )}
       {league.showsScorigami && <Scorigami game={game} />}
+      {teamStatRows.length > 0 && (
+        <CollapsableSection
+          size="small"
+          title={`Team Stats`}
+          isOpen={isTeamStatsOpen}
+          onToggle={toggleTeamStats}
+        />
+      )}
+      {teamStatRows.length > 0 && isTeamStatsOpen && (
+        <TeamStatBars left={left} right={right} rows={teamStatRows} />
+      )}
       {scoringPlays.length > 0 && (
         <CollapsableSection
           size="small"
@@ -145,43 +154,14 @@ const FullSizeGameCard: React.FC<GameProps> = ({
           onToggle={toggleScoringPlays}
         />
       )}
-      {isScoringPlaysOpen && (
-        <div className="border rounded overflow-hidden divide-y break-words">
-          {scoringPlays.map((play) => {
-            const hasRunningScore =
-              play.homeScore != null && play.awayScore != null;
-            return (
-              <div className="p-2" key={play.id}>
-                <div className="text-[0.8125em]">
-                  {league.scoringPlayPeriodLabel(
-                    play.period,
-                    play.clock,
-                    game.shortPeriod ?? game.period,
-                  )}
-                </div>
-                <div>
-                  {/* Baseball's generic "Play Result" type adds no signal */}
-                  {isBaseball && play.scoringType === "Play Result"
-                    ? `${play.teamName} - ${play.displayText}`
-                    : `${play.teamName} ${play.scoringType} - ${play.displayText}`}
-                </div>
-                {hasRunningScore && (
-                  <div className="font-semibold">
-                    {left.team.abbreviation}{" "}
-                    {left.statSide === "homeStats"
-                      ? play.homeScore
-                      : play.awayScore}{" "}
-                    -{" "}
-                    {right.statSide === "homeStats"
-                      ? play.homeScore
-                      : play.awayScore}{" "}
-                    {right.team.abbreviation}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+      {scoringPlays.length > 0 && isScoringPlaysOpen && (
+        <ScoringPlayList
+          game={game}
+          league={league}
+          left={left}
+          right={right}
+          plays={scoringPlays}
+        />
       )}
       {leaders.size > 0 && (
         <CollapsableSection
@@ -194,52 +174,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
         />
       )}
       {leaders.size > 0 && isStatsOpen && (
-        <div className="border rounded overflow-hidden divide-y break-words">
-          <div className="grid grid-cols-3 text-center divide-x font-semibold">
-            <div className="py-1.5">{left.team.abbreviation}</div>
-            <div className="py-1.5">Stat</div>
-            <div className="py-1.5">{right.team.abbreviation}</div>
-          </div>
-          {Array.from(leaders.values()).map((leader) => {
-            const statName = leader.name;
-            if (!statName || renderedStatNames.has(statName)) {
-              return null;
-            }
-            renderedStatNames.add(statName);
-            const leftLeader = leaders.get(
-              `${statName}-${left.team.teamKey.teamId}`,
-            );
-            const rightLeader = leaders.get(
-              `${statName}-${right.team.teamKey.teamId}`,
-            );
-            if (!leftLeader && !rightLeader) {
-              return null;
-            }
-
-            return (
-              <div
-                key={statName}
-                className="grid grid-cols-3 text-center divide-x"
-              >
-                <div className="px-1 py-2">
-                  <div className="font-semibold">
-                    {leftLeader?.playerShortName}
-                  </div>
-                  <div>{leftLeader?.displayValue}</div>
-                </div>
-                <div className="px-1 py-2">
-                  {leftLeader?.displayName || rightLeader?.displayName}
-                </div>
-                <div className="px-1 py-2">
-                  <div className="font-semibold">
-                    {rightLeader?.playerShortName}
-                  </div>
-                  <div>{rightLeader?.displayValue}</div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <StatLeaderList left={left} right={right} leaders={leaders} />
       )}
       {playerGroups.length > 0 && (
         <CollapsableSection
@@ -253,7 +188,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
       {isPlayersOpen && shownSide && (
         <div className="flex flex-col gap-2">
           {playerSides.length > 1 && (
-            <div className="overflow-hidden rounded border">
+            <div className={PANEL}>
               <SegmentedControl
                 label="Team"
                 options={playerSides.map((side) => ({
@@ -268,14 +203,16 @@ const FullSizeGameCard: React.FC<GameProps> = ({
           {groupsOf(shownSide).map((group) => (
             <div
               key={`${group.teamId}-${group.category}`}
-              className="border rounded overflow-x-auto"
+              className={`overflow-x-auto rounded-xl ${PANEL_BACKGROUND}`}
             >
               {/* The cells draw the lines, since shared table borders can come
                   out doubled under the headings in Safari. */}
               <table className="w-full border-separate border-spacing-0 whitespace-nowrap">
                 <thead>
                   <tr className="font-semibold">
-                    <th className="sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-b px-1.5 py-2 text-left">
+                    <th
+                      className={`sticky left-0 border-b border-neutral-300 px-3 py-2 text-left dark:border-neutral-600 ${PANEL_BACKGROUND}`}
+                    >
                       <span className={nameClass}>
                         {categoryTitle(group.category)}
                       </span>
@@ -283,7 +220,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                     {group.labels.map((label) => (
                       <th
                         key={label}
-                        className="border-b px-1.5 py-2 text-right text-[0.8125em]"
+                        className={`border-b border-neutral-300 px-2 py-2 text-right text-[0.75em] font-medium last:pr-3 dark:border-neutral-600 ${MUTED_TEXT}`}
                       >
                         {label}
                       </th>
@@ -294,8 +231,8 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                   {group.players.map((player) => (
                     <tr key={player.playerId} className="group">
                       <td
-                        className={`sticky left-0 bg-neutral-300 dark:bg-neutral-700 border-b group-last:border-b-0 px-1.5 py-2 text-left ${
-                          player.starter === false ? "pl-4" : ""
+                        className={`sticky left-0 border-b border-neutral-200 py-2 pr-3 text-left group-last:border-b-0 dark:border-neutral-700 ${PANEL_BACKGROUND} ${
+                          player.starter === false ? "pl-6" : "pl-3"
                         }`}
                       >
                         <span className={nameClass}>
@@ -308,7 +245,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                       {player.stats.map((value, index) => (
                         <td
                           key={index}
-                          className="border-b group-last:border-b-0 px-1.5 py-2 text-right tabular-nums"
+                          className="border-b border-neutral-200 dark:border-neutral-700 group-last:border-b-0 px-2 py-2 text-right tabular-nums last:pr-3"
                         >
                           {value}
                         </td>
@@ -318,33 +255,6 @@ const FullSizeGameCard: React.FC<GameProps> = ({
                 </tbody>
                 <TotalRow totals={group.totals} />
               </table>
-            </div>
-          ))}
-        </div>
-      )}
-      {teamStatRows.length > 0 && (
-        <CollapsableSection
-          size="small"
-          title={`Team Stats`}
-          isOpen={isTeamStatsOpen}
-          onToggle={toggleTeamStats}
-        />
-      )}
-      {teamStatRows.length > 0 && isTeamStatsOpen && (
-        <div className="border rounded overflow-hidden divide-y break-words">
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] text-center divide-x font-semibold">
-            <div className="py-1.5">{left.team.abbreviation}</div>
-            <div className="py-1.5">Team Stats</div>
-            <div className="py-1.5">{right.team.abbreviation}</div>
-          </div>
-          {teamStatRows.map((row) => (
-            <div
-              className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] text-center divide-x"
-              key={row.key}
-            >
-              <div className="px-1 py-1.5">{row.left}</div>
-              <div className="px-1 py-1.5">{row.label}</div>
-              <div className="px-1 py-1.5">{row.right}</div>
             </div>
           ))}
         </div>
