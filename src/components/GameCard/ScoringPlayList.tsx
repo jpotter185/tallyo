@@ -24,7 +24,7 @@ const ScoringPlayList: React.FC<ScoringPlayListProps> = ({
     side.statSide === "homeStats" ? play.homeScore : play.awayScore;
 
   return (
-    <ol className={`${PANEL} ${PANEL_ROWS}`}>
+    <ol role="list" className={`${PANEL} ${PANEL_ROWS}`}>
       {plays.map((play) => {
         const scorer = [left, right].find(
           (side) => String(side.team.teamKey.teamId) === play.teamId,
@@ -58,25 +58,28 @@ const ScoringPlayList: React.FC<ScoringPlayListProps> = ({
             </div>
             {hasRunningScore && (
               <div className="shrink-0 tabular-nums">
-                <span className="sr-only">
+                {/* The team that scored is in bold. Without one, the teams'
+                    names say whose score is whose. */}
+                <span className={scorer ? "sr-only" : MUTED_TEXT}>
                   {left.team.abbreviation} {scoreOf(left, play)},{" "}
                   {right.team.abbreviation} {scoreOf(right, play)}
                 </span>
-                {/* The team that scored is in bold. */}
-                <span aria-hidden="true" className={MUTED_TEXT}>
-                  {[left, right].map((side, index) => (
-                    <span key={side.statSide}>
-                      {index > 0 && " - "}
-                      <span
-                        className={
-                          side === scorer ? "font-bold text-foreground" : ""
-                        }
-                      >
-                        {scoreOf(side, play)}
+                {scorer && (
+                  <span aria-hidden="true" className={MUTED_TEXT}>
+                    {[left, right].map((side, index) => (
+                      <span key={side.statSide}>
+                        {index > 0 && " - "}
+                        <span
+                          className={
+                            side === scorer ? "font-bold text-foreground" : ""
+                          }
+                        >
+                          {scoreOf(side, play)}
+                        </span>
                       </span>
-                    </span>
-                  ))}
-                </span>
+                    ))}
+                  </span>
+                )}
               </div>
             )}
           </li>

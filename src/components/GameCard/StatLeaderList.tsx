@@ -61,7 +61,9 @@ const Leader: React.FC<{ leader?: StatLeader; className?: string }> = ({
   className = "",
 }) => (
   <div className={`min-w-0 break-words ${className}`}>
-    <div className="font-semibold">{leader?.playerShortName ?? "-"}</div>
+    <div className="font-semibold">
+      {leader?.playerShortName ?? leader?.playerName ?? "-"}
+    </div>
     <div className="text-[0.875em] tabular-nums">{leader?.displayValue}</div>
   </div>
 );

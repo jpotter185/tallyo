@@ -51,7 +51,7 @@ const TeamStatBars: React.FC<TeamStatBarsProps> = ({ left, right, rows }) => {
           />
         </span>
       </div>
-      <ul className="flex flex-col gap-3 p-3">
+      <ul role="list" className="flex flex-col gap-3 p-3">
         {shownRows.map((row) => (
           <li key={row.key}>
             <span className="sr-only">
