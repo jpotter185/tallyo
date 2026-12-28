@@ -1,7 +1,9 @@
 import { CSSProperties, useState } from "react";
+import TeamLogo from "../TeamLogo";
 import { GameSide } from "@/lib/gameLayout";
 import { ModeColors, getTeamColors } from "@/lib/teamColors";
 import { TeamStatRow } from "@/lib/teamStats";
+import { MUTED_TEXT, PANEL } from "./panel";
 
 interface TeamStatBarsProps {
   left: GameSide;
@@ -27,7 +29,7 @@ const TeamStatBars: React.FC<TeamStatBarsProps> = ({ left, right, rows }) => {
   const shownRows = canShowMore && !showsAll ? mainRows : rows;
 
   return (
-    <div className="border rounded overflow-hidden">
+    <div className={PANEL}>
       <div
         aria-hidden="true"
         className="flex items-center justify-between px-3 pt-3 font-semibold"
@@ -37,10 +39,12 @@ const TeamStatBars: React.FC<TeamStatBarsProps> = ({ left, right, rows }) => {
             className={`h-3 w-5 rounded-sm ${FILL.left}`}
             style={colorVariables(colors.left)}
           />
+          <TeamLogo logo={left.team.logo} />
           {left.team.abbreviation}
         </span>
         <span className="flex items-center gap-2">
           {right.team.abbreviation}
+          <TeamLogo logo={right.team.logo} />
           <span
             className={`h-3 w-5 rounded-sm ${FILL.right}`}
             style={colorVariables(colors.right)}
@@ -59,7 +63,9 @@ const TeamStatBars: React.FC<TeamStatBarsProps> = ({ left, right, rows }) => {
                 <span className="font-semibold tabular-nums">
                   {row.left ?? "-"}
                 </span>
-                <span className="text-center text-[0.875em]">{row.label}</span>
+                <span className={`text-center text-[0.875em] ${MUTED_TEXT}`}>
+                  {row.label}
+                </span>
                 <span className="text-right font-semibold tabular-nums">
                   {row.right ?? "-"}
                 </span>
@@ -73,7 +79,7 @@ const TeamStatBars: React.FC<TeamStatBarsProps> = ({ left, right, rows }) => {
         <button
           type="button"
           onClick={() => setShowsAll((shows) => !shows)}
-          className="min-h-11 w-full border-t px-3 font-medium cursor-pointer touch-manipulation focus-visible:-outline-offset-2"
+          className="min-h-11 w-full border-t border-neutral-200 dark:border-neutral-700 px-3 font-medium cursor-pointer touch-manipulation focus-visible:-outline-offset-2"
         >
           {showsAll ? "Show main stats" : "Show all team stats"}
         </button>

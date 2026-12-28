@@ -6,8 +6,9 @@ type Mode = "light" | "dark";
 /** A color for each mode, as CSS. */
 export type ModeColors = Record<Mode, string>;
 
-// The game card's background: bg-neutral-300 and dark:bg-neutral-700.
-const CARD: Record<Mode, Rgb> = { light: [212, 212, 212], dark: [64, 64, 64] };
+// What the colors go on: the panels in GameCard/panel.ts, bg-white and
+// dark:bg-neutral-800.
+const PANEL: Record<Mode, Rgb> = { light: [255, 255, 255], dark: [38, 38, 38] };
 // Two each, so that two teams without colors still differ.
 const GRAYS: Record<Mode, [Rgb, Rgb]> = {
   light: [
@@ -71,11 +72,11 @@ function difference(a: Rgb, b: Rgb): number {
   return Math.hypot(...toOklab(a).map((part, index) => part - other[index]));
 }
 
-// Darker on the light card and lighter on the dark one, until it stands out.
+// Darker on the light panel and lighter on the dark one, until it stands out.
 function shade(color: Rgb, mode: Mode): Rgb {
   const target = mode === "light" ? 0 : 255;
   let shaded = color;
-  for (let step = 1; contrast(shaded, CARD[mode]) < MIN_CONTRAST; step++) {
+  for (let step = 1; contrast(shaded, PANEL[mode]) < MIN_CONTRAST; step++) {
     shaded = color.map((part) =>
       Math.round(part + ((target - part) * step) / 20),
     ) as Rgb;
@@ -83,14 +84,14 @@ function shade(color: Rgb, mode: Mode): Rgb {
   return shaded;
 }
 
-// Best first: the team's own two colors where they stand out from the card, a
+// Best first: the team's own two colors where they stand out from the panel, a
 // shade of the main one, and grays that always work.
 function choicesFor(team: Team, mode: Mode): Rgb[] {
   const own = [team.primaryColor, team.alternateColor]
     .map(parseHex)
     .filter((color) => color !== null);
   return [
-    ...own.filter((color) => contrast(color, CARD[mode]) >= MIN_CONTRAST),
+    ...own.filter((color) => contrast(color, PANEL[mode]) >= MIN_CONTRAST),
     ...own.slice(0, 1).map((color) => shade(color, mode)),
     ...GRAYS[mode],
   ];
@@ -110,7 +111,7 @@ function pickPair(left: Team, right: Team, mode: Mode): [Rgb, Rgb] {
 }
 
 /**
- * A color for each of two teams, readable on the game card and next to each
+ * A color for each of two teams, readable on an open game's panels and next to each
  * other. Don't tell teams apart by these alone: some people can't.
  */
 export function getTeamColors(

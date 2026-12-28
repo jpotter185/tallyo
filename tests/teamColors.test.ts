@@ -8,12 +8,12 @@ const team = (primaryColor?: string, alternateColor?: string) =>
   ({ primaryColor, alternateColor }) as Team;
 
 test("a team's own colors are used when they can be read", () => {
-  // Titans at Raiders: black can't be seen on the dark card, silver can.
+  // Titans at Raiders: black can't be seen on the dark panel, silver can.
   const { left, right } = getTeamColors(
     team("4b92db", "002a5c"),
     team("000000", "a5acaf"),
   );
-  assert.deepEqual(left, { light: "#002a5c", dark: "#4b92db" });
+  assert.deepEqual(left, { light: "#4b92db", dark: "#4b92db" });
   assert.equal(right.light, "#000000");
   assert.equal(right.dark, "#a5acaf");
 });
@@ -47,7 +47,7 @@ const contrast = (a: string, b: string) => {
   return (high + 0.05) / (low + 0.05);
 };
 
-test("every pair of sample teams stands out from the card in both modes", () => {
+test("every pair of sample teams stands out from the panel in both modes", () => {
   for (const league of ["nfl", "cfb", "nhl", "mls", "mlb"]) {
     const teams = sampleTeams(league).map(({ primaryColor, alternateColor }) =>
       team(primaryColor, alternateColor),
@@ -56,8 +56,8 @@ test("every pair of sample teams stands out from the card in both modes", () => 
       for (const other of teams.filter((candidate) => candidate !== one)) {
         const { left, right } = getTeamColors(one, other);
         for (const side of [left, right]) {
-          assert.ok(contrast(side.light, "#d4d4d4") >= 3);
-          assert.ok(contrast(side.dark, "#404040") >= 3);
+          assert.ok(contrast(side.light, "#ffffff") >= 3);
+          assert.ok(contrast(side.dark, "#262626") >= 3);
         }
         assert.notEqual(left.light, right.light);
         assert.notEqual(left.dark, right.dark);

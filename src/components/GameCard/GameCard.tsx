@@ -34,7 +34,7 @@ const GameCard: React.FC<GameProps> = ({
 }) => {
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isScoringPlaysOpen, setIsScoringPlaysOpen] = useState(false);
-  const [isTeamStatsOpen, setIsTeamStatsOpen] = useState(false);
+  const [isTeamStatsOpen, setIsTeamStatsOpen] = useState(true);
   const [isPlayersOpen, setIsPlayersOpen] = useState(false);
 
   // The compact card shows none of this. Football box scores make it about
