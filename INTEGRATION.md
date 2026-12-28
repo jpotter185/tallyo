@@ -46,8 +46,8 @@ All routes share `src/app/api/_lib/backendProxy.ts`: it injects `x-api-key`,
 maps `timezone` → `userTimeZone`, and passes backend errors through untouched.
 
 Backend also exposes `POST /api/v1/games` (admin backfill: re-ingest a
-league/year from ESPN, optionally with stats/details) and the deprecated
-`GET /api/v1/games/nhl-dates`; the frontend calls neither.
+league/year from ESPN, optionally with stats/details), which the frontend
+doesn't call.
 
 ## Authentication & CORS
 
@@ -62,8 +62,7 @@ league/year from ESPN, optionally with stats/details) and the deprecated
 
 ## API contract (OpenAPI-driven types)
 
-- **Source of truth:** `../tallyo-backend/openapi.yaml` (hand-maintained,
-  currently v1.2.0).
+- **Source of truth:** `../tallyo-backend/openapi.yaml` (hand-maintained).
 - **Type generation:** `npm run gen:api-types` runs `scripts/generate-api-types.rb`
   against the sibling repo's spec and writes `src/types/api.generated.ts`.
 - **App-facing aliases:** `src/types/api-contract.ts` re-exports the generated
@@ -72,11 +71,13 @@ league/year from ESPN, optionally with stats/details) and the deprecated
   There are **no hand-written ambient types** — everything types from the
   generated contract.
 - **CI enforcement:** the frontend's `contract-check.yml` runs
-  `npm run check:api-contract` (regenerate + fail on diff). The backend's CI
-  validates the YAML parses and the project compiles but does not diff spec vs
-  code — keeping those in sync is manual on the backend side.
+  `npm run check:api-contract` (regenerate + fail on diff). In the
+  backend, `OpenApiContractTest` checks that the spec has the same fields,
+  endpoints and params as the code; field types and required fields are checked
+  by hand.
 - Workflow for a contract change: change backend code + `openapi.yaml` together,
-  then run `npm run gen:api-types` here and commit the regenerated types.
+  then run `npm run gen:api-types` here and commit the regenerated types. To
+  remove a field, stop using it here first.
 
 ## League capability sync
 
@@ -148,7 +149,9 @@ A single `ApiError` envelope is shared end to end:
   game's status and titles it "Player Stats" or "Season Leaders".
 - **Standings:** fetched from ESPN on demand per league with fallback URL
   chains (`espn.standings.urls` in `application.yml`), cached in-memory,
-  evicted every 30 minutes. Never persisted.
+  evicted every 30 minutes. Never persisted. A team's `playoffStatus` (clinched
+  or eliminated) is what ESPN says, never worked out here or in the backend, and
+  is null while undecided. ESPN doesn't say for MLS and CFB.
 - **Frontend polling:** the Dashboard polls `/api/games/current` per league at
   10s (filtered by `isLiveDashboardGame`); a league page polls `/api/games` as
   often as `gamesRefreshInterval` says (10s while a game is live); each expanded game card polls

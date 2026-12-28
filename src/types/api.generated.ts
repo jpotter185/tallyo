@@ -19,7 +19,6 @@ export interface components {
     };
     Team: {
       teamKey: components["schemas"]["TeamKey"];
-      id: string;
       name: string;
       abbreviation: string;
       logo: string;
@@ -28,22 +27,7 @@ export interface components {
       location: string;
       record?: string;
       score?: string;
-      seed?: string;
       ranking?: string;
-      wins?: string;
-      losses?: string;
-      ties?: string;
-      conference?: string;
-      division?: string;
-      homeRecord?: string;
-      roadRecord?: string;
-      recordVsConference?: string;
-      recordVsDivision?: string;
-      pointsFor?: string;
-      pointsAgainst?: string;
-      pointDifferential?: string;
-      streak?: string;
-      winPercent?: string;
     };
     TeamStats: {
       homeStats?: { [key: string]: string };
@@ -60,7 +44,6 @@ export interface components {
       stadiumName?: string;
       location?: string;
       isoDate: string;
-      date: string;
       homeScore?: string;
       awayScore?: string;
       period?: string;
@@ -85,7 +68,6 @@ export interface components {
       homeWinPercentage?: string;
       awayWinPercentage?: string;
       finalGame?: boolean;
-      final?: boolean;
       homeRecordAtTimeOfGame?: string;
       awayRecordAtTimeOfGame?: string;
     };
@@ -108,8 +90,6 @@ export interface components {
       supportsOdds: boolean;
       supportsLiveDetails: boolean;
       supportsPlayerStats: boolean;
-      showInHeader: boolean;
-      showInDashboard: boolean;
     };
     StandingsTeam: {
       id: string;
@@ -122,6 +102,8 @@ export interface components {
       division?: string;
       record?: string;
       differential?: string;
+      playoffStatus?: "CLINCHED" | "ELIMINATED";
+      playoffStatusText?: string;
       stats: { [key: string]: string };
     };
     StandingsGroup: {
