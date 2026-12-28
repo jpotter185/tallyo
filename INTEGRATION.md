@@ -23,7 +23,7 @@ Spring Boot backend (tallyo-backend)
    ├─ PostgreSQL (games + team stats + leaders + scoring plays,
    │              refreshed by a 20s scheduled job while games are live)
    └─ ESPN APIs (scoreboard + summary ingestion; standings fetched on demand,
-                 cached 30 min, never persisted)
+                 cached 1 min, never persisted)
 ```
 
 The frontend has no database and no domain logic of its own; the backend is the
@@ -39,7 +39,7 @@ contract.
 | `GET /api/games/{id}/details` | `GET /api/v1/games/{gameId}/details` | Stat leaders + scoring plays, persisted from ESPN summary ingestion; `seasonLeaders` until the game starts |
 | `GET /api/context` | `GET /api/v1/games/context` or `/api/v1/games/dates` | `mode=season` → `/context`; `mode=date` → `/dates` |
 | `GET /api/leagues` | `GET /api/v1/leagues` | `LeagueMetadata[]` derived from the backend `League` enum |
-| `GET /api/standings` | `GET /api/v1/standings` | Standings groups mapped from ESPN by the backend (cache-only, 30-min evict) |
+| `GET /api/standings` | `GET /api/v1/standings` | Standings groups mapped from ESPN by the backend (cache-only, 1-min evict) |
 | `GET /api/scorigami` | `GET /api/v1/games/context` and `/api/v1/games` | Every NFL final score so far with the id of the game that had it first, for the scorigami chance and marks: a stored list through 2025 plus each later season's finished games. Shared for a minute by Vercel's cache |
 
 All routes share `src/app/api/_lib/backendProxy.ts`: it injects `x-api-key`,
@@ -149,9 +149,11 @@ A single `ApiError` envelope is shared end to end:
   game's status and titles it "Player Stats" or "Season Leaders".
 - **Standings:** fetched from ESPN on demand per league with fallback URL
   chains (`espn.standings.urls` in `application.yml`), cached in-memory,
-  evicted every 30 minutes. Never persisted. A team's `playoffStatus` (clinched
-  or eliminated) is what ESPN says, never worked out here or in the backend, and
-  is null while undecided. ESPN doesn't say for MLS and CFB.
+  evicted every minute, and an open league page asks again every minute.
+  ESPN's own copy can be five minutes old. Never persisted. A team's
+  `playoffStatus` (clinched or eliminated) is what ESPN says, never worked out
+  here or in the backend, and is null while undecided. ESPN doesn't say for MLS
+  and CFB.
 - **Frontend polling:** the Dashboard polls `/api/games/current` per league at
   10s (filtered by `isLiveDashboardGame`); a league page polls `/api/games` as
   often as `gamesRefreshInterval` says (10s while a game is live); each expanded game card polls

@@ -48,6 +48,9 @@ async function fetchGames(url: string): Promise<LoadedGames> {
   return { url, games: (await fetcher(url)) ?? [] };
 }
 
+// The backend's copy of the standings is at most a minute old too.
+const STANDINGS_REFRESH_MS = 60 * 1000;
+
 function loadedGamesRefreshInterval(loaded?: LoadedGames): number {
   return gamesRefreshInterval(loaded?.games);
 }
@@ -184,6 +187,7 @@ export default function SportPage({ league }: SportPageProps) {
   } = useSWR<StandingsGroup[], Error>(
     config?.supportsStandings ? standingsUrl(league) : null,
     fetcher,
+    { refreshInterval: STANDINGS_REFRESH_MS },
   );
 
   const dates = useMemo(
