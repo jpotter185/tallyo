@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import useSWR from "swr";
 import { ChevronUp } from "lucide-react";
 import { fetcher } from "@/lib/api/fetcher";
 import { gameDetailsUrl } from "@/lib/api/client";
-import {
-  isFinalGame,
-  isScheduledGame,
-  shouldPollGameStats,
-} from "@/lib/gameStatus";
+import { isScheduledGame, shouldPollGameStats } from "@/lib/gameStatus";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 import { Game, GameDetails, StatLeader } from "@/types/api-contract";
+import { useReloadWhenFinal } from "../hooks/useReloadWhenFinal";
 import FullsizeGameCard from "./FullSizeGameCard";
 import FullSizeGameHeader from "./FullSizeGameHeader";
 import CompactGameCard from "./CompactGameCard";
@@ -34,6 +31,7 @@ const GameCard: React.FC<GameProps> = ({
 }) => {
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isScoringPlaysOpen, setIsScoringPlaysOpen] = useState(false);
+  const [isPlaysOpen, setIsPlaysOpen] = useState(false);
   const [isTeamStatsOpen, setIsTeamStatsOpen] = useState(true);
   const [isPlayersOpen, setIsPlayersOpen] = useState(false);
 
@@ -47,16 +45,7 @@ const GameCard: React.FC<GameProps> = ({
       : undefined,
   );
 
-  // Details stop refreshing once the game is final, and the status can get here
-  // before the last plays do, so load them once more when it changes.
-  const isFinal = isFinalGame(game.gameStatus);
-  const wasFinal = useRef(isFinal);
-  useEffect(() => {
-    if (isOpen && isFinal && !wasFinal.current) {
-      void reloadDetails();
-    }
-    wasFinal.current = isFinal;
-  }, [isOpen, isFinal, reloadDetails]);
+  useReloadWhenFinal(game.gameStatus, isOpen, reloadDetails);
 
   // Until a game starts, the leaders are each team's for the season. The
   // details can be older than the game's status, so pick by status and never
@@ -104,6 +93,8 @@ const GameCard: React.FC<GameProps> = ({
             scoringPlays={details?.scoringPlays ?? []}
             isScoringPlaysOpen={isScoringPlaysOpen}
             toggleScoringPlays={() => setIsScoringPlaysOpen((open) => !open)}
+            isPlaysOpen={isPlaysOpen}
+            togglePlays={() => setIsPlaysOpen((open) => !open)}
             isStatsOpen={isStatsOpen}
             toggleStats={() => setIsStatsOpen((open) => !open)}
             isTeamStatsOpen={isTeamStatsOpen}

@@ -37,6 +37,7 @@ contract.
 | `GET /api/games` | `GET /api/v1/games` | Forwards `league`, `year`, `seasonType`, `week`, `date`, and asks for up to 300 games; unwraps `PageResponse` to `content` |
 | `GET /api/games/current` | `GET /api/v1/games/current` | Backend resolves "current" year/seasonType/week/date via `CalendarService` |
 | `GET /api/games/{id}/details` | `GET /api/v1/games/{gameId}/details` | Stat leaders + scoring plays, persisted from ESPN summary ingestion; `seasonLeaders` until the game starts |
+| `GET /api/games/{id}/plays` | `GET /api/v1/games/{gameId}/plays` | Play by play by period and drive or half inning. Kept in the backend's memory, never stored |
 | `GET /api/context` | `GET /api/v1/games/context` or `/api/v1/games/dates` | `mode=season` → `/context`; `mode=date` → `/dates` |
 | `GET /api/leagues` | `GET /api/v1/leagues` | `LeagueMetadata[]` derived from the backend `League` enum |
 | `GET /api/standings` | `GET /api/v1/standings` | Standings groups mapped from ESPN by the backend (cache-only, 1-min evict) |
@@ -67,7 +68,7 @@ doesn't call.
   against the sibling repo's spec and writes `src/types/api.generated.ts`.
 - **App-facing aliases:** `src/types/api-contract.ts` re-exports the generated
   schemas (`Game`, `Team`, `StandingsGroup`, `StandingsTeam`, `GameDetails`,
-  `StatLeader`, `ScoringPlay`, `LeagueMetadata`, `CurrentContext`, `ApiError`).
+  `StatLeader`, `ScoringPlay`, `PlayByPlay`, `LeagueMetadata`, `CurrentContext`, `ApiError`).
   There are **no hand-written ambient types** — everything types from the
   generated contract.
 - **CI enforcement:** the frontend's `contract-check.yml` runs
@@ -152,6 +153,10 @@ A single `ApiError` envelope is shared end to end:
   there on a live game, and each value is "OFF" while no bets are taken,
   for example after a score. During a game `gameOdd.spreadText` is the line from before it.
   Finished games have neither.
+- **Play by play:** loaded while its section on an open card is open, every 10s
+  during a game. For a live game the backend serves the plays from the summary the 20s job
+  reads anyway. For a finished one it asks ESPN when someone opens the section
+  and reuses the answer for six hours. A game without plays gets an empty list.
 - **Standings:** fetched from ESPN on demand per league with fallback URL
   chains (`espn.standings.urls` in `application.yml`), cached in-memory,
   evicted every minute, and an open league page asks again every minute.

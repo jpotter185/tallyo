@@ -164,6 +164,39 @@ export interface components {
       period?: number;
       clock?: string;
     };
+    PlayByPlay: {
+      gameId: string;
+      periods: components["schemas"]["PlayPeriod"][];
+    };
+    PlayPeriod: {
+      number: number;
+      label: string;
+      groups: components["schemas"]["PlayGroup"][];
+    };
+    PlayGroup: {
+      id: string;
+      teamId?: string;
+      teamName?: string;
+      title?: string;
+      description?: string;
+      result?: string;
+      scored?: boolean;
+      startPeriod?: number;
+      startClock?: string;
+      startPosition?: string;
+      plays: components["schemas"]["Play"][];
+    };
+    Play: {
+      id: string;
+      teamId?: string;
+      text: string;
+      period?: number;
+      clock?: string;
+      situation?: string;
+      scoringPlay: boolean;
+      homeScore?: number;
+      awayScore?: number;
+    };
     PlayerStatLine: {
       playerId: string;
       playerName?: string;

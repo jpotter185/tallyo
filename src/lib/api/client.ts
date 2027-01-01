@@ -45,6 +45,10 @@ export function gameDetailsUrl(gameId: string): string {
   return `/api/games/${encodeURIComponent(gameId)}/details`;
 }
 
+export function gamePlaysUrl(gameId: string): string {
+  return `/api/games/${encodeURIComponent(gameId)}/plays`;
+}
+
 export function scorigamiUrl(league: string): string {
   const params = new URLSearchParams({ league });
   return `/api/scorigami?${params}`;

@@ -9,6 +9,7 @@ import {
 import CollapsableSection from "../CollapsableSection";
 import SegmentedControl from "../SegmentedControl";
 import LiveOdds from "./LiveOdds";
+import PlayByPlay from "./PlayByPlay";
 import ScoringPlayList from "./ScoringPlayList";
 import Scorigami from "./Scorigami";
 import StatLeaderList from "./StatLeaderList";
@@ -16,6 +17,7 @@ import TeamStatBars from "./TeamStatBars";
 import { MUTED_TEXT, PANEL, PANEL_BACKGROUND } from "./panel";
 import { dateFormatter } from "@/lib/format/dateFormatter";
 import {
+  isCalledOffGame,
   isScheduledGame,
   shouldPollGameStats,
   shouldShowScheduledOrFinalDate,
@@ -66,6 +68,8 @@ interface GameProps {
   scoringPlays: ScoringPlay[];
   isScoringPlaysOpen: boolean;
   toggleScoringPlays: () => void;
+  isPlaysOpen: boolean;
+  togglePlays: () => void;
   isStatsOpen: boolean;
   toggleStats: () => void;
   isTeamStatsOpen: boolean;
@@ -82,6 +86,8 @@ const FullSizeGameCard: React.FC<GameProps> = ({
   scoringPlays,
   isScoringPlaysOpen,
   toggleScoringPlays,
+  isPlaysOpen,
+  togglePlays,
   isStatsOpen,
   toggleStats,
   isTeamStatsOpen,
@@ -98,6 +104,9 @@ const FullSizeGameCard: React.FC<GameProps> = ({
   // LiveOdds has this line too.
   const canShowPregameLine =
     league.supportsOdds && !!game.gameOdd?.spreadText && !game.gameOdd.live;
+
+  const hasStarted =
+    !isScheduledGame(game.gameStatus) && !isCalledOffGame(game.gameStatus);
 
   const teamStatRows = toTeamStatRows(
     league.statsToDisplay,
@@ -169,6 +178,17 @@ const FullSizeGameCard: React.FC<GameProps> = ({
           right={right}
           plays={scoringPlays}
         />
+      )}
+      {hasStarted && (
+        <CollapsableSection
+          size="small"
+          title={`Play by Play`}
+          isOpen={isPlaysOpen}
+          onToggle={togglePlays}
+        />
+      )}
+      {hasStarted && isPlaysOpen && (
+        <PlayByPlay game={game} left={left} right={right} />
       )}
       {leaders.size > 0 && (
         <CollapsableSection
