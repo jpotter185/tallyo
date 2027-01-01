@@ -5,6 +5,7 @@ import { ApiError, Game } from "@/types/api-contract";
 import { getFallbackLeagueMetadata } from "@/lib/leagues/leagueConfig";
 import { sampleGameDetails } from "./boxScores";
 import { decodeGameId, sampleGame } from "./games";
+import { samplePlayByPlay } from "./playByPlay";
 import {
   isSampleLeague,
   isWeeklyLeague,
@@ -18,7 +19,7 @@ import { sampleStandings } from "./standings";
 
 type Params = Record<string, string | null | undefined>;
 
-const DETAILS_PATH = /^\/api\/v1\/games\/(\d+)\/details$/;
+const GAME_PATH = /^\/api\/v1\/games\/(\d+)\/(details|plays)$/;
 
 function errorResponse(status: number, error: ApiError): Response {
   return Response.json(error, { status });
@@ -45,15 +46,20 @@ export function sampleBackendResponse(
     return Response.json(getFallbackLeagueMetadata());
   }
 
-  const detailsId = DETAILS_PATH.exec(path)?.[1];
-  if (detailsId) {
-    const key = decodeGameId(detailsId);
-    return key
-      ? Response.json(sampleGameDetails(sampleGame(key)))
-      : errorResponse(404, {
-          code: "NOT_FOUND",
-          message: `No sample game ${detailsId}`,
-        });
+  const gamePath = GAME_PATH.exec(path);
+  if (gamePath) {
+    const [, gameId, part] = gamePath;
+    const key = decodeGameId(gameId);
+    if (!key) {
+      return errorResponse(404, {
+        code: "NOT_FOUND",
+        message: `No sample game ${gameId}`,
+      });
+    }
+    const game = sampleGame(key);
+    return Response.json(
+      part === "plays" ? samplePlayByPlay(game) : sampleGameDetails(game),
+    );
   }
 
   const league = params.league ?? "";

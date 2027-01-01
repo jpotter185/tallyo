@@ -85,6 +85,7 @@ for (const vercelEnv of ["production", "development", "", undefined]) {
         "/api/standings?league=nfl",
         "/api/scorigami?league=nfl",
         "/api/games/9020000000/details",
+        "/api/games/9020000000/plays",
       ]) {
         const response = await fetch(`${APP}${path}`);
         assert.equal(
@@ -170,6 +171,27 @@ await withApp({ VERCEL_ENV: "preview", BACKEND_URL: "" }, async () => {
         assert.equal(String(last.homeScore), game.homeScore);
         assert.equal(String(last.awayScore), game.awayScore);
       }
+      // The play by play has the same scoring plays as the list of them.
+      const { gameId, periods } = await getJson(`/api/games/${game.id}/plays`);
+      assert.equal(gameId, game.id);
+      const plays = periods.flatMap(({ groups }) =>
+        groups.flatMap((group) => group.plays),
+      );
+      assert.equal(
+        plays.length > 0,
+        !isUpcoming && game.gameStatus !== "STATUS_POSTPONED",
+        `${game.id} plays`,
+      );
+      assert.deepEqual(
+        plays
+          .filter(({ scoringPlay }) => scoringPlay)
+          .map(({ text, homeScore }) => [text, homeScore]),
+        details.scoringPlays.map(({ displayText, homeScore }) => [
+          displayText,
+          homeScore,
+        ]),
+        `${game.id} scoring plays`,
+      );
     }
   }
   for (const status of ["SCHEDULED", "IN_PROGRESS", "FINAL"]) {
