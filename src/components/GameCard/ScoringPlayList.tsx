@@ -2,7 +2,7 @@ import { Game, ScoringPlay } from "@/types/api-contract";
 import { GameSide } from "@/lib/gameLayout";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 import TeamLogo from "../TeamLogo";
-import { MUTED_TEXT, PANEL, PANEL_ROWS } from "./panel";
+import { MUTED_TEXT, PANEL_ROWS } from "./panel";
 
 interface ScoringPlayListProps {
   game: Game;
@@ -24,7 +24,7 @@ const ScoringPlayList: React.FC<ScoringPlayListProps> = ({
     side.statSide === "homeStats" ? play.homeScore : play.awayScore;
 
   return (
-    <ol role="list" className={`${PANEL} ${PANEL_ROWS}`}>
+    <ol role="list" className={PANEL_ROWS}>
       {plays.map((play) => {
         const scorer = [left, right].find(
           (side) => String(side.team.teamKey.teamId) === play.teamId,

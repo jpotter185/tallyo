@@ -22,7 +22,7 @@ import {
 import SegmentedControl from "../SegmentedControl";
 import TeamLogo from "../TeamLogo";
 import { useReloadWhenFinal } from "../hooks/useReloadWhenFinal";
-import { MUTED_TEXT, PANEL, PANEL_BACKGROUND, PANEL_ROWS } from "./panel";
+import { MUTED_TEXT, PANEL_ROWS } from "./panel";
 
 interface PlayByPlayProps {
   game: Game;
@@ -144,7 +144,7 @@ const PlayByPlay: React.FC<PlayByPlayProps> = ({ game, left, right }) => {
   const period = plays && shownPeriod(plays, pickedPeriod, newestFirst);
   if (!plays || !period) {
     return (
-      <div className={`${PANEL} p-3`}>
+      <div className="px-3 pb-3">
         <p role="status">
           {plays
             ? isLive
@@ -175,14 +175,14 @@ const PlayByPlay: React.FC<PlayByPlayProps> = ({ game, left, right }) => {
     )?.team;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={PANEL_ROWS}>
       {error && (
-        <p role="status" className={`px-2 ${SMALL_TEXT}`}>
+        <p role="status" className={`px-3 pb-2 ${SMALL_TEXT}`}>
           The plays couldn&apos;t be refreshed, so these may be old.
         </p>
       )}
       {plays.periods.length > 1 && (
-        <div className={`overflow-x-auto rounded-xl ${PANEL_BACKGROUND}`}>
+        <div className="overflow-x-auto">
           <SegmentedControl
             label="Period"
             options={plays.periods.map(({ number, label }) => ({
@@ -200,11 +200,7 @@ const PlayByPlay: React.FC<PlayByPlayProps> = ({ game, left, right }) => {
         );
         // Hockey and soccer have one list for the whole period.
         if (!group.description) {
-          return (
-            <div key={group.id} className={PANEL}>
-              {list}
-            </div>
-          );
+          return <div key={group.id}>{list}</div>;
         }
         const isOpen = toggled[group.id] ?? !!group.title;
         const score = scoreAfter(group);
@@ -212,7 +208,7 @@ const PlayByPlay: React.FC<PlayByPlayProps> = ({ game, left, right }) => {
           ? ""
           : driveStart(plays, group, period.number);
         return (
-          <div key={group.id} className={PANEL}>
+          <div key={group.id}>
             <button
               type="button"
               aria-expanded={isOpen}

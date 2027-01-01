@@ -10,11 +10,13 @@ import CollapsableSection from "../CollapsableSection";
 import SegmentedControl from "../SegmentedControl";
 import LiveOdds from "./LiveOdds";
 import PlayByPlay from "./PlayByPlay";
+import PlayPanel from "./PlayPanel";
 import ScoringPlayList from "./ScoringPlayList";
 import Scorigami from "./Scorigami";
 import StatLeaderList from "./StatLeaderList";
 import TeamStatBars from "./TeamStatBars";
-import { MUTED_TEXT, PANEL, PANEL_BACKGROUND } from "./panel";
+import WinChancePanel from "./WinChancePanel";
+import { MUTED_TEXT, PANEL, PANEL_BACKGROUND, PANEL_ROWS } from "./panel";
 import { dateFormatter } from "@/lib/format/dateFormatter";
 import {
   isCalledOffGame,
@@ -24,6 +26,7 @@ import {
 } from "@/lib/gameStatus";
 import { GameSide, getGameSides } from "@/lib/gameLayout";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
+import { winChanceOf } from "@/lib/situation";
 import { toTeamStatRows } from "@/lib/teamStats";
 
 // Turns "kickReturns" into "Kick Returns".
@@ -101,6 +104,7 @@ const FullSizeGameCard: React.FC<GameProps> = ({
   const [pickedSide, setPickedSide] = useState<GameSide["statSide"] | null>(
     null,
   );
+  const isLive = shouldPollGameStats(game.gameStatus);
   // LiveOdds has this line too.
   const canShowPregameLine =
     league.supportsOdds && !!game.gameOdd?.spreadText && !game.gameOdd.live;
@@ -120,57 +124,20 @@ const FullSizeGameCard: React.FC<GameProps> = ({
   const shownSide =
     playerSides.find((side) => side.statSide === pickedSide) ?? playerSides[0];
 
-  return (
-    <div className="reading-text">
-      {game.lastPlay && (
-        <div className="p-2 flex flex-col place-items-center items-center justify-center">
-          Last Play:
-          <div>{game.lastPlay}</div>
-        </div>
-      )}
-      {game.lastPlay && game.awayWinPercentage && game.homeWinPercentage && (
-        <div>
-          {game.awayWinPercentage > game.homeWinPercentage ? (
-            <div className="p-2 flex flex-col place-items-center items-center justify-center">
-              {game.awayTeam.abbreviation} chance to win:
-              <div>
-                {(Number(game.awayWinPercentage) * 100).toFixed(1) + "%"}
-              </div>
-            </div>
-          ) : (
-            <div className="p-2 flex flex-col place-items-center items-center justify-center">
-              {game.homeTeam.abbreviation} chance to win:
-              <div>
-                {(Number(game.homeWinPercentage) * 100).toFixed(1) + "%"}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-      {game.gameOdd?.live && (
-        <LiveOdds left={left} right={right} odds={game.gameOdd} />
-      )}
-      {league.showsScorigami && <Scorigami game={game} />}
-      {teamStatRows.length > 0 && (
-        <CollapsableSection
-          size="small"
-          title={`Team Stats`}
-          isOpen={isTeamStatsOpen}
-          onToggle={toggleTeamStats}
-        />
-      )}
-      {teamStatRows.length > 0 && isTeamStatsOpen && (
+  const sections = [
+    teamStatRows.length > 0 && {
+      title: "Team Stats",
+      isOpen: isTeamStatsOpen,
+      onToggle: toggleTeamStats,
+      content: () => (
         <TeamStatBars left={left} right={right} rows={teamStatRows} />
-      )}
-      {scoringPlays.length > 0 && (
-        <CollapsableSection
-          size="small"
-          title={`Scoring Plays`}
-          isOpen={isScoringPlaysOpen}
-          onToggle={toggleScoringPlays}
-        />
-      )}
-      {scoringPlays.length > 0 && isScoringPlaysOpen && (
+      ),
+    },
+    scoringPlays.length > 0 && {
+      title: "Scoring Plays",
+      isOpen: isScoringPlaysOpen,
+      onToggle: toggleScoringPlays,
+      content: () => (
         <ScoringPlayList
           game={game}
           league={league}
@@ -178,138 +145,166 @@ const FullSizeGameCard: React.FC<GameProps> = ({
           right={right}
           plays={scoringPlays}
         />
-      )}
-      {hasStarted && (
-        <CollapsableSection
-          size="small"
-          title={`Play by Play`}
-          isOpen={isPlaysOpen}
-          onToggle={togglePlays}
-        />
-      )}
-      {hasStarted && isPlaysOpen && (
-        <PlayByPlay game={game} left={left} right={right} />
-      )}
-      {leaders.size > 0 && (
-        <CollapsableSection
-          size="small"
-          title={
-            isScheduledGame(game.gameStatus) ? "Season Leaders" : "Player Stats"
-          }
-          isOpen={isStatsOpen}
-          onToggle={toggleStats}
-        />
-      )}
-      {leaders.size > 0 && isStatsOpen && (
+      ),
+    },
+    hasStarted && {
+      title: "Play by Play",
+      isOpen: isPlaysOpen,
+      onToggle: togglePlays,
+      content: () => <PlayByPlay game={game} left={left} right={right} />,
+    },
+    leaders.size > 0 && {
+      title: isScheduledGame(game.gameStatus)
+        ? "Season Leaders"
+        : "Player Stats",
+      isOpen: isStatsOpen,
+      onToggle: toggleStats,
+      content: () => (
         <StatLeaderList left={left} right={right} leaders={leaders} />
-      )}
-      {playerGroups.length > 0 && (
-        <CollapsableSection
-          size="small"
-          // Scheduled games carry the projected lineup with season stats
-          title={isScheduledGame(game.gameStatus) ? "Lineups" : "Box Score"}
-          isOpen={isPlayersOpen}
-          onToggle={togglePlayers}
-        />
-      )}
-      {isPlayersOpen && shownSide && (
-        <div className="flex flex-col gap-2">
-          {playerSides.length > 1 && (
-            <div className={PANEL}>
-              <SegmentedControl
-                label="Team"
-                options={playerSides.map((side) => ({
-                  value: side.statSide,
-                  label: side.team.abbreviation,
-                }))}
-                value={shownSide.statSide}
-                onChange={setPickedSide}
-              />
-            </div>
-          )}
-          {groupsOf(shownSide).map((group) => (
-            <div
-              key={`${group.teamId}-${group.category}`}
-              className={`overflow-x-auto rounded-xl ${PANEL_BACKGROUND}`}
-            >
-              {/* The cells draw the lines, since shared table borders can come
+      ),
+    },
+    playerGroups.length > 0 && {
+      // Scheduled games carry the projected lineup with season stats
+      title: isScheduledGame(game.gameStatus) ? "Lineups" : "Box Score",
+      isOpen: isPlayersOpen,
+      onToggle: togglePlayers,
+      content: () =>
+        shownSide && (
+          <div className={PANEL_ROWS}>
+            {playerSides.length > 1 && (
+              <div>
+                <SegmentedControl
+                  label="Team"
+                  options={playerSides.map((side) => ({
+                    value: side.statSide,
+                    label: side.team.abbreviation,
+                  }))}
+                  value={shownSide.statSide}
+                  onChange={setPickedSide}
+                />
+              </div>
+            )}
+            {groupsOf(shownSide).map((group) => (
+              <div
+                key={`${group.teamId}-${group.category}`}
+                className="overflow-x-auto"
+              >
+                {/* The cells draw the lines, since shared table borders can come
                   out doubled under the headings in Safari. */}
-              <table className="w-full border-separate border-spacing-0 whitespace-nowrap">
-                <thead>
-                  <tr className="font-semibold">
-                    <th
-                      className={`sticky left-0 border-b border-neutral-300 px-3 py-2 text-left dark:border-neutral-600 ${PANEL_BACKGROUND}`}
-                    >
-                      <span className={nameClass}>
-                        {categoryTitle(group.category)}
-                      </span>
-                    </th>
-                    {group.labels.map((label) => (
+                <table className="w-full border-separate border-spacing-0 whitespace-nowrap">
+                  <thead>
+                    <tr className="font-semibold">
                       <th
-                        key={label}
-                        className={`border-b border-neutral-300 px-2 py-2 text-right text-[0.75em] font-medium last:pr-3 dark:border-neutral-600 ${MUTED_TEXT}`}
-                      >
-                        {label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {group.players.map((player) => (
-                    <tr key={player.playerId} className="group">
-                      <td
-                        className={`sticky left-0 border-b border-neutral-200 py-2 pr-3 text-left group-last:border-b-0 dark:border-neutral-700 ${PANEL_BACKGROUND} ${
-                          player.starter === false ? "pl-6" : "pl-3"
-                        }`}
+                        className={`sticky left-0 border-b border-neutral-300 px-3 py-2 text-left dark:border-neutral-600 ${PANEL_BACKGROUND}`}
                       >
                         <span className={nameClass}>
-                          {player.playerShortName ?? player.playerName}{" "}
-                          <span className="text-[0.8125em] opacity-70">
-                            {player.position}
-                          </span>
+                          {categoryTitle(group.category)}
                         </span>
-                      </td>
-                      {player.stats.map((value, index) => (
-                        <td
-                          key={index}
-                          className="border-b border-neutral-200 dark:border-neutral-700 group-last:border-b-0 px-2 py-2 text-right tabular-nums last:pr-3"
+                      </th>
+                      {group.labels.map((label) => (
+                        <th
+                          key={label}
+                          className={`border-b border-neutral-300 px-2 py-2 text-right text-[0.75em] font-medium last:pr-3 dark:border-neutral-600 ${MUTED_TEXT}`}
                         >
-                          {value}
-                        </td>
+                          {label}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-                <TotalRow totals={group.totals} />
-              </table>
+                  </thead>
+                  <tbody>
+                    {group.players.map((player) => (
+                      <tr key={player.playerId} className="group">
+                        <td
+                          className={`sticky left-0 border-b border-neutral-200 py-2 pr-3 text-left group-last:border-b-0 dark:border-neutral-700 ${PANEL_BACKGROUND} ${
+                            player.starter === false ? "pl-6" : "pl-3"
+                          }`}
+                        >
+                          <span className={nameClass}>
+                            {player.playerShortName ?? player.playerName}{" "}
+                            <span className="text-[0.8125em] opacity-70">
+                              {player.position}
+                            </span>
+                          </span>
+                        </td>
+                        {player.stats.map((value, index) => (
+                          <td
+                            key={index}
+                            className="border-b border-neutral-200 dark:border-neutral-700 group-last:border-b-0 px-2 py-2 text-right tabular-nums last:pr-3"
+                          >
+                            {value}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                  <TotalRow totals={group.totals} />
+                </table>
+              </div>
+            ))}
+          </div>
+        ),
+    },
+  ].filter((section) => !!section);
+
+  const winChance = isLive ? winChanceOf(game, left.statSide) : null;
+  const place = [game.headline && game.stadiumName, game.location]
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <div className="reading-text flex flex-col gap-2">
+      <PlayPanel
+        game={game}
+        showsSituation={league.supportsLiveDetails && isLive}
+      />
+      {winChance && (
+        <WinChancePanel left={left} right={right} chance={winChance} />
+      )}
+      {game.gameOdd?.live && (
+        <LiveOdds left={left} right={right} odds={game.gameOdd} />
+      )}
+      {canShowPregameLine && (
+        <div
+          className={`${PANEL} flex flex-wrap justify-between gap-x-4 p-3 font-semibold`}
+        >
+          <span>{isLive ? "Odds before the game" : "Odds"}</span>
+          <span>{game.gameOdd?.spreadText}</span>
+        </div>
+      )}
+      {league.showsScorigami && <Scorigami game={game} />}
+      {sections.length > 0 && (
+        <div className={`${PANEL} ${PANEL_ROWS}`}>
+          {sections.map(({ title, isOpen, onToggle, content }) => (
+            <div key={title}>
+              <div className="px-1">
+                <CollapsableSection
+                  size="small"
+                  title={title}
+                  isOpen={isOpen}
+                  onToggle={onToggle}
+                />
+              </div>
+              {isOpen && content()}
             </div>
           ))}
         </div>
       )}
-      <br />
-      <div className="flex flex-col place-items-center items-center justify-center">
-        {game.headline && <div>{game.headline}</div>}
-        {canShowPregameLine && (
-          <div>
-            {shouldPollGameStats(game.gameStatus) && "Before the game: "}
-            {game.gameOdd?.spreadText}
-          </div>
-        )}
-        {shouldShowScheduledOrFinalDate(game.gameStatus) && (
-          <div>{dateFormatter.format(new Date(game.isoDate))}</div>
-        )}
-        <div>{game.stadiumName}</div>
-        <div>{game.location}</div>
+      <div className={`${PANEL} px-3 pt-3 ${game.espnLink ? "" : "pb-3"}`}>
+        <div className="font-semibold">{game.headline || game.stadiumName}</div>
+        <div className={`text-[0.875em] ${MUTED_TEXT}`}>
+          {place && <div>{place}</div>}
+          {shouldShowScheduledOrFinalDate(game.gameStatus) && (
+            <div>{dateFormatter.format(new Date(game.isoDate))}</div>
+          )}
+        </div>
         {game.espnLink && (
-          <div>
-            <Link
-              href={game.espnLink}
-              className="inline-flex min-h-11 items-center px-4 font-medium text-blue-800 dark:text-blue-300 hover:underline"
-              target="_blank"
-            >
-              ESPN
-            </Link>
-          </div>
+          <Link
+            href={game.espnLink}
+            className="inline-flex min-h-11 items-center font-medium text-blue-800 dark:text-blue-300 hover:underline focus-visible:-outline-offset-2"
+            target="_blank"
+          >
+            ESPN
+          </Link>
         )}
       </div>
     </div>

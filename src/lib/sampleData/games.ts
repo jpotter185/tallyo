@@ -332,6 +332,7 @@ function liveDetails(game: SampleGame): Partial<Game> {
     currentDownAndDistance: `${down} at ${ballLocation}`,
     homeTimeouts: random.int(1, 3),
     awayTimeouts: random.int(0, 3),
+    lastPlaySituation: `${random.pick(["2nd & 3", "3rd & 1", "4th & 2"])} at ${ballLocation}`,
   };
 }
 

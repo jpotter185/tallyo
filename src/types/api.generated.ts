@@ -60,6 +60,7 @@ export interface components {
       channel?: string;
       espnLink?: string;
       lastPlay?: string;
+      lastPlaySituation?: string;
       currentDownAndDistance?: string;
       down?: string;
       ballLocation?: string;

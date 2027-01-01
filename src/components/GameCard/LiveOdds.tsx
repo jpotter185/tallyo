@@ -22,7 +22,7 @@ const LiveOdds: React.FC<LiveOddsProps> = ({ left, right, odds }) => {
   };
 
   return (
-    <div className={`${PANEL} my-2 p-3`}>
+    <div className={`${PANEL} p-3`}>
       <table className="w-full">
         <thead>
           <tr>

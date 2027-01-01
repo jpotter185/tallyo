@@ -18,7 +18,7 @@ const CollapsableSection: React.FC<CollapsableSectionProps> = ({
     <button
       type="button"
       aria-expanded={isOpen}
-      className={`flex w-full items-center justify-between px-2 font-bold cursor-pointer touch-manipulation ${
+      className={`flex w-full items-center justify-between px-2 font-bold cursor-pointer touch-manipulation focus-visible:-outline-offset-2 ${
         size === "large" ? "py-2 text-2xl mb-4" : "min-h-11"
       }`}
       onClick={onToggle}
