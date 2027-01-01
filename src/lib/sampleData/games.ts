@@ -1,4 +1,4 @@
-import { Game, Team } from "@/types/api-contract";
+import { Game, LiveOdds, Team } from "@/types/api-contract";
 import { LeagueId, getLeagueConfigById } from "@/lib/leagues/leagueConfig";
 import { LivePoint, Matchup, SamplePlay, samplePlays, scoreOf } from "./plays";
 import { seededRandom } from "./random";
@@ -295,17 +295,21 @@ function statusOf(game: SampleGame): { status: string; shortPeriod: string } {
   }
 }
 
+function homeChanceOf({ plays, profile }: SampleGame): number {
+  const { home, away } = scoreOf(plays);
+  return Math.min(
+    0.97,
+    Math.max(0.03, 0.5 + (home - away) * (profile === "football" ? 0.04 : 0.2)),
+  );
+}
+
 function liveDetails(game: SampleGame): Partial<Game> {
   const { moment, teams, plays, profile } = game;
   if (!moment) {
     return {};
   }
   const random = seededRandom(`${game.id}:live`);
-  const { home, away } = scoreOf(plays);
-  const homeChance = Math.min(
-    0.97,
-    Math.max(0.03, 0.5 + (home - away) * (profile === "football" ? 0.04 : 0.2)),
-  );
+  const homeChance = homeChanceOf(game);
   const details: Partial<Game> = {
     lastPlay: plays[plays.length - 1]?.text,
     homeWinPercentage: homeChance.toFixed(3),
@@ -337,6 +341,41 @@ function spreadText({ id, profile, teams }: SampleGame): string {
   return profile === "football"
     ? `${favorite} -${random.int(1, 9)}.5`
     : `${favorite} -${random.int(11, 24) * 10}`;
+}
+
+// American odds: what 100 wins on an underdog, or what it takes to win 100.
+function moneyLine(chance: number): number {
+  const line =
+    chance > 0.5
+      ? (-100 * chance) / (1 - chance)
+      : (100 * (1 - chance)) / chance;
+  return Math.round(line / 5) * 5;
+}
+
+const withSign = (line: number) => (line > 0 ? `+${line}` : String(line));
+
+// Off at some moments, as on the real site.
+function liveOdds(game: SampleGame): LiveOdds {
+  if (game.moment?.status === "STATUS_END_PERIOD") {
+    return {
+      homeSpread: "OFF",
+      awaySpread: "OFF",
+      homeMoneyLine: "OFF",
+      awayMoneyLine: "OFF",
+      overUnder: "OFF",
+    };
+  }
+  const { home, away } = scoreOf(game.plays);
+  const homeChance = homeChanceOf(game);
+  const homeSpread = (home >= away ? -1 : 1) * (Math.abs(home - away) + 0.5);
+  return {
+    homeSpread: withSign(homeSpread),
+    awaySpread: withSign(-homeSpread),
+    homeMoneyLine: withSign(moneyLine(homeChance)),
+    awayMoneyLine: withSign(moneyLine(1 - homeChance)),
+    drawMoneyLine: game.profile === "soccer" ? "+240" : undefined,
+    overUnder: String(home + away + (game.profile === "football" ? 20.5 : 2.5)),
+  };
 }
 
 const toIsoTime = (time: Date) => time.toISOString().replace(/\.\d+Z$/, "Z");
@@ -402,7 +441,12 @@ export function toGame(game: SampleGame, start: Date, headline?: string): Game {
     espnLink: `https://www.espn.com/${league === "cfb" ? "college-football" : league === "mls" ? "soccer" : league}/`,
     winner,
     headline,
-    gameOdd: isFinal ? undefined : { spreadText: spreadText(game) },
+    gameOdd: isFinal
+      ? undefined
+      : {
+          spreadText: spreadText(game),
+          live: state === "live" ? liveOdds(game) : undefined,
+        },
     gameStatus: status,
     stats: started ? teamStats(game) : undefined,
     finalGame: isFinal,

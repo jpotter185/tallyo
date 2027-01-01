@@ -147,6 +147,11 @@ A single `ApiError` envelope is shared end to end:
 - **Leaders on a card:** `leaders` are the game's own and stay empty until it
   starts; `seasonLeaders` are filled only until then. The card picks one by the
   game's status and titles it "Player Stats" or "Season Leaders".
+- **Live odds:** `gameOdd.live` is a sportsbook's odds as ESPN words them, from
+  its score strip (one more request per league, in the same 20s job). It is only
+  there on a live game, and each value is "OFF" while no bets are taken,
+  for example after a score. During a game `gameOdd.spreadText` is the line from before it.
+  Finished games have neither.
 - **Standings:** fetched from ESPN on demand per league with fallback URL
   chains (`espn.standings.urls` in `application.yml`), cached in-memory,
   evicted every minute, and an open league page asks again every minute.
