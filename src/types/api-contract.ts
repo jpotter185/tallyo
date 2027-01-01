@@ -5,6 +5,7 @@ export type TeamKey = components["schemas"]["TeamKey"];
 export type Team = components["schemas"]["Team"];
 export type TeamStats = components["schemas"]["TeamStats"];
 export type GameOdd = components["schemas"]["GameOdd"];
+export type LiveOdds = components["schemas"]["LiveOdds"];
 export type Game = components["schemas"]["Game"];
 export type CurrentContext = components["schemas"]["CurrentContext"];
 export type LeagueMetadata = components["schemas"]["LeagueMetadata"];

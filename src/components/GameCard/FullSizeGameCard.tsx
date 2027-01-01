@@ -8,6 +8,7 @@ import {
 } from "@/types/api-contract";
 import CollapsableSection from "../CollapsableSection";
 import SegmentedControl from "../SegmentedControl";
+import LiveOdds from "./LiveOdds";
 import ScoringPlayList from "./ScoringPlayList";
 import Scorigami from "./Scorigami";
 import StatLeaderList from "./StatLeaderList";
@@ -16,6 +17,7 @@ import { MUTED_TEXT, PANEL, PANEL_BACKGROUND } from "./panel";
 import { dateFormatter } from "@/lib/format/dateFormatter";
 import {
   isScheduledGame,
+  shouldPollGameStats,
   shouldShowScheduledOrFinalDate,
 } from "@/lib/gameStatus";
 import { GameSide, getGameSides } from "@/lib/gameLayout";
@@ -93,7 +95,9 @@ const FullSizeGameCard: React.FC<GameProps> = ({
   const [pickedSide, setPickedSide] = useState<GameSide["statSide"] | null>(
     null,
   );
-  const canShowOdds = league.supportsOdds && !!game.gameOdd?.spreadText;
+  // LiveOdds has this line too.
+  const canShowPregameLine =
+    league.supportsOdds && !!game.gameOdd?.spreadText && !game.gameOdd.live;
 
   const teamStatRows = toTeamStatRows(
     league.statsToDisplay,
@@ -133,6 +137,9 @@ const FullSizeGameCard: React.FC<GameProps> = ({
             </div>
           )}
         </div>
+      )}
+      {game.gameOdd?.live && (
+        <LiveOdds left={left} right={right} odds={game.gameOdd} />
       )}
       {league.showsScorigami && <Scorigami game={game} />}
       {teamStatRows.length > 0 && (
@@ -262,7 +269,12 @@ const FullSizeGameCard: React.FC<GameProps> = ({
       <br />
       <div className="flex flex-col place-items-center items-center justify-center">
         {game.headline && <div>{game.headline}</div>}
-        {canShowOdds && <div>{game.gameOdd?.spreadText}</div>}
+        {canShowPregameLine && (
+          <div>
+            {shouldPollGameStats(game.gameStatus) && "Before the game: "}
+            {game.gameOdd?.spreadText}
+          </div>
+        )}
         {shouldShowScheduledOrFinalDate(game.gameStatus) && (
           <div>{dateFormatter.format(new Date(game.isoDate))}</div>
         )}

@@ -35,6 +35,15 @@ export interface components {
     };
     GameOdd: {
       spreadText?: string;
+      live?: components["schemas"]["LiveOdds"];
+    };
+    LiveOdds: {
+      homeSpread?: string;
+      awaySpread?: string;
+      homeMoneyLine?: string;
+      awayMoneyLine?: string;
+      drawMoneyLine?: string;
+      overUnder?: string;
     };
     Game: {
       id: string;
