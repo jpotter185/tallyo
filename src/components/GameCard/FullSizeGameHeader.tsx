@@ -1,13 +1,15 @@
 import { Game } from "@/types/api-contract";
+import { dayFormatter, timeFormatter } from "@/lib/format/dateFormatter";
 import {
   isScheduledGame,
   shouldShowGameChannel,
   shouldShowGameScore,
-  shouldShowLiveGameDetails,
+  shouldShowScheduledOrFinalDate,
 } from "@/lib/gameStatus";
 import { getGameSides, getWinnerId } from "@/lib/gameLayout";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 import FullsizeTeamCard from "../TeamCard/FullsizeTeamCard";
+import { MUTED_TEXT } from "./panel";
 
 interface GameHeaderProps {
   game: Game;
@@ -20,8 +22,7 @@ const FullSizeGameHeader: React.FC<GameHeaderProps> = ({ game, league }) => {
   const { left, right } = getGameSides(game, league.teamOrder);
   const winner = getWinnerId(game);
   const leagueSupportsLiveDetails = league.supportsLiveDetails;
-  const canShowLiveDetails =
-    leagueSupportsLiveDetails && shouldShowLiveGameDetails(game.gameStatus);
+  const start = new Date(game.isoDate);
 
   return (
     <div className="grid grid-cols-3 place-items-center items-center justify-center p-2">
@@ -42,20 +43,18 @@ const FullSizeGameHeader: React.FC<GameHeaderProps> = ({ game, league }) => {
 
       {/* Game info */}
       <div className="flex flex-col whitespace-nowrap place-items-center items-center justify-center">
-        {!isScheduledGame(game.gameStatus) && <div>{game.shortPeriod}</div>}
-        {canShowLiveDetails && <div className="text-sm">{game.down}</div>}
-        {canShowLiveDetails && (
-          <div className="text-sm">{game.ballLocation}</div>
-        )}
-        {canShowLiveDetails && game.balls != null && game.strikes != null && (
-          <div className="text-sm">
-            {game.balls}-{game.strikes}
-            {game.outs != null &&
-              `, ${game.outs} ${game.outs === 1 ? "Out" : "Outs"}`}
-          </div>
-        )}
+        <div className="font-semibold">
+          {isScheduledGame(game.gameStatus)
+            ? timeFormatter.format(start)
+            : game.shortPeriod}
+        </div>
         {shouldShowGameChannel(game.gameStatus) && (
-          <div className="text-sm">{game.channel}</div>
+          <div className={`text-sm ${MUTED_TEXT}`}>{game.channel}</div>
+        )}
+        {shouldShowScheduledOrFinalDate(game.gameStatus) && (
+          <div className={`text-sm ${MUTED_TEXT}`}>
+            {dayFormatter.format(start)}
+          </div>
         )}
       </div>
       {/* Right-side team info */}

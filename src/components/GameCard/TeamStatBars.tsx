@@ -1,24 +1,16 @@
-import { CSSProperties, useState } from "react";
+import { useState } from "react";
 import TeamLogo from "../TeamLogo";
 import { GameSide } from "@/lib/gameLayout";
-import { ModeColors, getTeamColors } from "@/lib/teamColors";
+import { getTeamColors } from "@/lib/teamColors";
 import { TeamStatRow } from "@/lib/teamStats";
-import { MUTED_TEXT, PANEL } from "./panel";
+import SplitBar, { FILL, colorVariables } from "./SplitBar";
+import { MUTED_TEXT } from "./panel";
 
 interface TeamStatBarsProps {
   left: GameSide;
   right: GameSide;
   rows: TeamStatRow[];
 }
-
-const colorVariables = ({ light, dark }: ModeColors) =>
-  ({ "--bar": light, "--bar-dark": dark }) as CSSProperties;
-
-// The left team is striped, so the teams differ by more than their color.
-const FILL = {
-  left: "bg-[repeating-linear-gradient(-45deg,var(--bar)_0_4px,transparent_4px_6px)] dark:bg-[repeating-linear-gradient(-45deg,var(--bar-dark)_0_4px,transparent_4px_6px)]",
-  right: "bg-(--bar) dark:bg-(--bar-dark)",
-};
 
 const TeamStatBars: React.FC<TeamStatBarsProps> = ({ left, right, rows }) => {
   const [showsAll, setShowsAll] = useState(false);
@@ -29,10 +21,10 @@ const TeamStatBars: React.FC<TeamStatBarsProps> = ({ left, right, rows }) => {
   const shownRows = canShowMore && !showsAll ? mainRows : rows;
 
   return (
-    <div className={PANEL}>
+    <div>
       <div
         aria-hidden="true"
-        className="flex items-center justify-between px-3 pt-3 font-semibold"
+        className="flex items-center justify-between px-3 pt-1 font-semibold"
       >
         <span className="flex items-center gap-2">
           <span
@@ -70,7 +62,7 @@ const TeamStatBars: React.FC<TeamStatBarsProps> = ({ left, right, rows }) => {
                   {row.right ?? "-"}
                 </span>
               </div>
-              <StatBar leftShare={row.leftShare} colors={colors} />
+              <SplitBar leftShare={row.leftShare} colors={colors} />
             </div>
           </li>
         ))}
@@ -84,33 +76,6 @@ const TeamStatBars: React.FC<TeamStatBarsProps> = ({ left, right, rows }) => {
           {showsAll ? "Show main stats" : "Show all team stats"}
         </button>
       )}
-    </div>
-  );
-};
-
-const StatBar: React.FC<{
-  leftShare: number | null;
-  colors: { left: ModeColors; right: ModeColors };
-}> = ({ leftShare, colors }) => {
-  if (leftShare === null) {
-    return (
-      <div className="mt-1 h-2 rounded-full border border-current opacity-40" />
-    );
-  }
-  return (
-    <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded-full">
-      {(["left", "right"] as const).map((side) => {
-        const share = side === "left" ? leftShare : 1 - leftShare;
-        return (
-          share > 0 && (
-            <div
-              key={side}
-              className={`min-w-1 basis-0 ${FILL[side]}`}
-              style={{ ...colorVariables(colors[side]), flexGrow: share }}
-            />
-          )
-        );
-      })}
     </div>
   );
 };

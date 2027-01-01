@@ -1,7 +1,7 @@
 import { StatLeader } from "@/types/api-contract";
 import { GameSide } from "@/lib/gameLayout";
 import TeamLogo from "../TeamLogo";
-import { MUTED_TEXT, PANEL, PANEL_ROWS } from "./panel";
+import { MUTED_TEXT, PANEL_ROWS } from "./panel";
 
 interface StatLeaderListProps {
   left: GameSide;
@@ -21,7 +21,7 @@ const StatLeaderList: React.FC<StatLeaderListProps> = ({
   ].filter(Boolean);
 
   return (
-    <div className={`${PANEL} ${PANEL_ROWS}`}>
+    <div className={PANEL_ROWS}>
       <div className="flex justify-between px-3 py-2 font-semibold">
         <div className="flex items-center gap-2">
           <TeamLogo logo={left.team.logo} />

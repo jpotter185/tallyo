@@ -5,6 +5,7 @@ import { scoreKey, scorigamiChance } from "@/lib/scorigami/chance";
 import { isTryPending, liveScoreOf, scorigamiOf } from "@/lib/scorigami/games";
 import { Game } from "@/types/api-contract";
 import OrigamiCrane from "./OrigamiCrane";
+import { PANEL } from "./panel";
 
 function percentText(chance: number): string {
   if (chance < 0.001) {
@@ -50,7 +51,7 @@ const Scorigami: React.FC<{ game: Game }> = ({ game }) => {
     [live, firstGames],
   );
 
-  let title = "Scorigami chance:";
+  let title = "Scorigami chance";
   let text = "";
   let note = "";
   if (isFinal) {
@@ -71,11 +72,17 @@ const Scorigami: React.FC<{ game: Game }> = ({ game }) => {
   }
   return (
     text && (
-      <div className="p-2 flex flex-col place-items-center items-center justify-center">
+      <div className={`${PANEL} flex items-center gap-3 p-3`}>
         {isFinal && <OrigamiCrane className="w-14" />}
-        {title}
-        <div>{text}</div>
-        {note && <div className="font-semibold">{note}</div>}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap justify-between gap-x-4">
+            <span className="font-semibold">{title}</span>
+            <span className={isFinal ? "" : "font-semibold tabular-nums"}>
+              {text}
+            </span>
+          </div>
+          {note && <div className="font-semibold">{note}</div>}
+        </div>
       </div>
     )
   );
