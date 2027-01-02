@@ -27,7 +27,12 @@ const CompactTeamCard: React.FC<TeamCardProps> = ({
         isLoser ? "opacity-75" : "font-bold"
       }`}
     >
-      <TeamLogo logo={team.logo} className="pointer-events-none" />
+      {/* Small colleges can be without a logo, and the name keeps its place. */}
+      {team.logo ? (
+        <TeamLogo logo={team.logo} className="pointer-events-none" />
+      ) : (
+        <div className="size-6" />
+      )}
       <div className="flex items-center gap-1">
         <div>
           <RankedName team={team} />

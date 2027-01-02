@@ -1,3 +1,4 @@
+import { isScheduledGame } from "@/lib/gameStatus";
 import { Game, GameDetails } from "@/types/api-contract";
 
 /**
@@ -11,3 +12,21 @@ export const withDetails = (game: Game, details?: GameDetails): Game => ({
   homeWinPercentage: details?.homeWinPercentage ?? game.homeWinPercentage,
   awayWinPercentage: details?.awayWinPercentage ?? game.awayWinPercentage,
 });
+
+// What to say about the stats of a game that has them in its details, if
+// anything. Before a game they're only the season leaders, which can just appear.
+export const detailsNoticeFor = (
+  game: Game,
+  details: GameDetails | undefined,
+  hasError: boolean,
+): string | null => {
+  if (details) {
+    return hasError
+      ? "The stats couldn't be refreshed, so these may be old."
+      : null;
+  }
+  if (hasError) {
+    return "The stats couldn't be loaded.";
+  }
+  return isScheduledGame(game.gameStatus) ? null : "Loading stats...";
+};

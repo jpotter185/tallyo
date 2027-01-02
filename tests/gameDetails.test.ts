@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { withDetails } from "@/lib/gameDetails";
+import { detailsNoticeFor, withDetails } from "@/lib/gameDetails";
 import { sampleBackendResponse } from "@/lib/sampleData";
 import { sampleCurrentGames } from "@/lib/sampleData/schedule";
 import { Game, GameDetails } from "@/types/api-contract";
@@ -32,4 +32,15 @@ test("the other leagues keep what's on the game", async () => {
   const details = { stats: null, homeWinPercentage: null };
   const opened = withDetails(game, details as unknown as GameDetails);
   assert.deepEqual(opened, game);
+});
+
+test("it says so when the stats are loading, missing or old", async () => {
+  const game = liveGame("cbb");
+  const details = await detailsOf(game);
+  const scheduled = { ...game, gameStatus: "STATUS_SCHEDULED" };
+  assert.equal(detailsNoticeFor(game, undefined, false), "Loading stats...");
+  assert.equal(detailsNoticeFor(scheduled, undefined, false), null);
+  assert.match(detailsNoticeFor(scheduled, undefined, true)!, /couldn't be lo/);
+  assert.match(detailsNoticeFor(game, details, true)!, /may be old/);
+  assert.equal(detailsNoticeFor(game, details, false), null);
 });

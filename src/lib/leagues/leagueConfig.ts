@@ -50,6 +50,9 @@ export interface LeagueRuntimeConfig {
   // For a league with too many games to list them all at first: the conferences,
   // as the standings name them, whose games it opens on, with those of the Top 25.
   featuredConferences?: Set<string>;
+  // The stats and chances to win aren't on the games but in their details, which
+  // are loaded when a game is opened.
+  hasStatsInDetails: boolean;
   // Shows the chance that a live game ends on a score the league never had, and
   // marks the finished games that did.
   showsScorigami: boolean;
@@ -181,6 +184,7 @@ interface LeaguePreset {
   playoffRounds?: PlayoffRound[];
   conferenceLabels?: Map<string, string>;
   featuredConferences?: Set<string>;
+  hasStatsInDetails?: boolean;
   showsScorigami?: boolean;
 }
 
@@ -245,6 +249,7 @@ const UI_PRESETS: Record<string, LeaguePreset> = {
   cbb: {
     conferenceLabels: BIG_BASKETBALL_CONFERENCES,
     featuredConferences: new Set(BIG_BASKETBALL_CONFERENCES.keys()),
+    hasStatsInDetails: true,
   },
 };
 
@@ -359,6 +364,7 @@ export function buildLeagueConfigs(
       playoffRounds: preset.playoffRounds ?? [],
       conferenceLabels: preset.conferenceLabels,
       featuredConferences: preset.featuredConferences,
+      hasStatsInDetails: preset.hasStatsInDetails ?? false,
       showsScorigami: preset.showsScorigami ?? false,
       statsToDisplay: getStatsForProfile(league.statsProfile),
       standingsLayout: STANDINGS_LAYOUTS[league.id] ?? "default",

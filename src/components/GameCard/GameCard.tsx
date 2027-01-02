@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { ChevronUp } from "lucide-react";
 import { fetcher } from "@/lib/api/fetcher";
 import { gameDetailsUrl } from "@/lib/api/client";
-import { withDetails } from "@/lib/gameDetails";
+import { detailsNoticeFor, withDetails } from "@/lib/gameDetails";
 import { isScheduledGame, shouldPollGameStats } from "@/lib/gameStatus";
 import { LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 import { Game, GameDetails, StatLeader } from "@/types/api-contract";
@@ -13,6 +13,8 @@ import { useReloadWhenFinal } from "../hooks/useReloadWhenFinal";
 import FullsizeGameCard from "./FullSizeGameCard";
 import FullSizeGameHeader from "./FullSizeGameHeader";
 import CompactGameCard from "./CompactGameCard";
+
+const REFRESH_MS = 10 * 1000;
 
 interface GameProps {
   game: Game;
@@ -41,15 +43,28 @@ const GameCard: React.FC<GameProps> = ({
   const {
     data: details,
     error: detailsError,
-    isLoading: isDetailsLoading,
+    isValidating: isDetailsValidating,
     mutate: reloadDetails,
   } = useSWR<GameDetails>(
     isOpen ? gameDetailsUrl(game.id) : null,
     fetcher,
     shouldPollGameStats(game.gameStatus)
-      ? { refreshInterval: 10000 }
+      ? {
+          refreshInterval: REFRESH_MS,
+          // Here the stats would stand still next to a score that moves. SWR
+          // stops refreshing after an error and waits longer with each one.
+          ...(league.hasStatsInDetails && {
+            onErrorRetry: (_error, _key, _config, revalidate, options) => {
+              setTimeout(() => void revalidate(options), REFRESH_MS);
+            },
+          }),
+        }
       : undefined,
   );
+  // The other leagues' stats come with the games.
+  const detailsNotice = league.hasStatsInDetails
+    ? detailsNoticeFor(game, details, !!detailsError)
+    : null;
 
   useReloadWhenFinal(game.gameStatus, isOpen, reloadDetails);
 
@@ -95,8 +110,11 @@ const GameCard: React.FC<GameProps> = ({
         <div className="px-3 pb-3">
           <FullsizeGameCard
             game={withDetails(game, details)}
-            isLoadingDetails={isDetailsLoading}
-            hasDetailsError={!!detailsError}
+            notice={detailsNotice}
+            isRetrying={isDetailsValidating}
+            onRetry={
+              !details && detailsError ? () => void reloadDetails() : undefined
+            }
             leaders={leaders}
             scoringPlays={details?.scoringPlays ?? []}
             isScoringPlaysOpen={isScoringPlaysOpen}

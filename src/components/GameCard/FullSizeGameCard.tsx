@@ -67,8 +67,10 @@ const TotalRow: React.FC<{ totals?: string[] }> = ({ totals }) =>
 
 interface GameProps {
   game: Game;
-  isLoadingDetails: boolean;
-  hasDetailsError: boolean;
+  // About loading the stats, with a button when there's something to retry.
+  notice: string | null;
+  isRetrying: boolean;
+  onRetry?: () => void;
   leaders: Map<string, StatLeader>;
   scoringPlays: ScoringPlay[];
   isScoringPlaysOpen: boolean;
@@ -87,8 +89,9 @@ interface GameProps {
 
 const FullSizeGameCard: React.FC<GameProps> = ({
   game,
-  isLoadingDetails,
-  hasDetailsError,
+  notice,
+  isRetrying,
+  onRetry,
   leaders,
   scoringPlays,
   isScoringPlaysOpen,
@@ -250,17 +253,6 @@ const FullSizeGameCard: React.FC<GameProps> = ({
     },
   ].filter((section) => !!section);
 
-  // Only for a game that has nothing else to show for its stats yet. The others
-  // come with theirs.
-  const statsNotice =
-    !hasStarted || teamStatRows.length > 0 || leaders.size > 0
-      ? null
-      : isLoadingDetails
-        ? "Loading stats..."
-        : hasDetailsError
-          ? "The stats couldn't be loaded."
-          : null;
-
   const winChance = isLive ? winChanceOf(game, left.statSide) : null;
   const place = [game.headline && game.stadiumName, game.location]
     .filter(Boolean)
@@ -287,10 +279,20 @@ const FullSizeGameCard: React.FC<GameProps> = ({
         </div>
       )}
       {league.showsScorigami && <Scorigami game={game} />}
-      {statsNotice && (
-        <p role="status" className={`${PANEL} p-3`}>
-          {statsNotice}
-        </p>
+      {notice && (
+        <div className={`${PANEL} p-3`}>
+          <p role="status">{notice}</p>
+          {onRetry && (
+            <button
+              type="button"
+              aria-disabled={isRetrying}
+              onClick={() => isRetrying || onRetry()}
+              className="block min-h-11 cursor-pointer touch-manipulation font-medium text-blue-800 hover:underline aria-disabled:opacity-50 dark:text-blue-300"
+            >
+              Try again
+            </button>
+          )}
+        </div>
       )}
       {sections.length > 0 && (
         <div className={`${PANEL} ${PANEL_ROWS}`}>
