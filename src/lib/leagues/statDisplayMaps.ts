@@ -82,6 +82,39 @@ export const baseballStatsToDisplay: TeamStat[] = [
   { key: "pitching.pitches", label: "Pitches Thrown" },
 ];
 
+export const basketballStatsToDisplay: TeamStat[] = [
+  {
+    key: "fieldGoalsMade-fieldGoalsAttempted",
+    label: "Field Goals",
+    scale: "rate",
+    isMain: true,
+  },
+  {
+    key: "threePointFieldGoalsMade-threePointFieldGoalsAttempted",
+    label: "3-Pointers",
+    scale: "rate",
+    isMain: true,
+  },
+  {
+    key: "freeThrowsMade-freeThrowsAttempted",
+    label: "Free Throws",
+    scale: "rate",
+    isMain: true,
+  },
+  { key: "totalRebounds", label: "Rebounds", isMain: true },
+  { key: "assists", label: "Assists", isMain: true },
+  { key: "totalTurnovers", label: "Turnovers", isMain: true },
+  { key: "steals", label: "Steals", isMain: true },
+  { key: "blocks", label: "Blocks", isMain: true },
+  { key: "offensiveRebounds", label: "Offensive Rebounds" },
+  { key: "pointsInPaint", label: "Points In The Paint" },
+  { key: "fastBreakPoints", label: "Fast Break Points" },
+  { key: "turnoverPoints", label: "Points Off Turnovers" },
+  { key: "fouls", label: "Fouls" },
+  { key: "largestLead", label: "Largest Lead" },
+  { key: "leadPercentage", label: "Time In The Lead", suffix: "%" },
+];
+
 export const soccerStatsToDisplay: TeamStat[] = [
   { key: "possessionPct", label: "Possession", suffix: "%", isMain: true },
   { key: "totalShots", label: "Shots", isMain: true },

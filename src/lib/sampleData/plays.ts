@@ -17,7 +17,7 @@ export interface SamplePlay {
 /** How far a live game has got; plays after this point haven't happened. */
 export interface LivePoint {
   period: number;
-  /** Football and hockey: seconds left in the period. */
+  /** Football, hockey and basketball: seconds left in the period. */
   secondsLeft?: number;
   /** Baseball: whether the home team is batting. */
   bottom?: boolean;
@@ -38,6 +38,8 @@ export const FOOTBALL = {
 };
 export const HOCKEY_SKATERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 export const SOCCER_ATTACKERS = [0, 1, 2, 3, 4, 5];
+export const BASKETBALL_STARTERS = [0, 1, 2, 3, 4];
+export const BASKETBALL_BENCH = [5, 6, 7, 8];
 export const BATTERS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 const SIDES: Side[] = ["away", "home"];
@@ -270,6 +272,82 @@ function baseballPlays(
   return plays;
 }
 
+function basketballPlays(
+  random: Random,
+  teams: Matchup,
+  live?: LivePoint,
+): SamplePlay[] {
+  const basket = (side: Side, period: number, clock: string): SamplePlay => {
+    const name = (number: number) =>
+      samplePlayer(teams[side].id, number).playerName;
+    // Starters play about three quarters of the game.
+    const scorer = random.pick([
+      ...BASKETBALL_STARTERS,
+      ...BASKETBALL_STARTERS,
+      ...BASKETBALL_STARTERS,
+      ...BASKETBALL_BENCH,
+    ]);
+    const passer = (scorer + random.int(1, 4)) % BASKETBALL_STARTERS.length;
+    const kind = random.next();
+    if (kind < 0.2) {
+      return {
+        side,
+        period,
+        clock,
+        type: "MadeFreeThrow",
+        text: `${name(scorer)} makes regular free throw 1 of 1`,
+        points: 1,
+        players: [scorer],
+      };
+    }
+    const points = kind < 0.5 ? 3 : 2;
+    const isAssisted = passer !== scorer && random.next() < 0.55;
+    const shot =
+      points === 3
+        ? `${random.int(22, 27)}-foot three point jumper`
+        : random.pick(["layup", "dunk", `${random.int(6, 18)}-foot jumper`]);
+    return {
+      side,
+      period,
+      clock,
+      type: "JumpShot",
+      text: `${name(scorer)} makes ${shot}${isAssisted ? ` (${name(passer)} assists)` : ""}`,
+      points,
+      players: isAssisted ? [scorer, passer] : [scorer],
+    };
+  };
+
+  const plays: SamplePlay[] = [];
+  const addPeriod = (period: number, seconds: number, end: number) => {
+    let side = random.pick(SIDES);
+    for (
+      let left = seconds - random.int(12, 30);
+      left > end;
+      left -= random.int(12, 30)
+    ) {
+      if (random.next() < 0.58) {
+        plays.push(basket(side, period, clockText(left)));
+      }
+      side = side === "home" ? "away" : "home";
+    }
+  };
+  const halves = live?.period ?? 2;
+  for (let half = 1; half <= halves; half++) {
+    addPeriod(half, 1200, half === live?.period ? (live.secondsLeft ?? 0) : 0);
+  }
+  if (!live) {
+    let { home, away } = scoreOf(plays);
+    if (home === away) {
+      addPeriod(3, 300, 10);
+      ({ home, away } = scoreOf(plays));
+    }
+    if (home === away) {
+      plays.push(basket(random.pick(SIDES), 3, clockText(random.int(1, 9))));
+    }
+  }
+  return plays;
+}
+
 export function samplePlays(
   profile: string,
   seed: string,
@@ -284,6 +362,8 @@ export function samplePlays(
       return baseballPlays(random, teams, live);
     case "soccer":
       return soccerPlays(random, teams);
+    case "basketball":
+      return basketballPlays(random, teams, live);
     default:
       return footballPlays(random, teams, live);
   }

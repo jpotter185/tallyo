@@ -1,10 +1,16 @@
 // Stands in for the backend in Vercel previews: answers the same paths with
 // the same shapes, so the routes in src/app/api run unchanged. enabled.ts
 // decides when it's used.
-import { ApiError, Game } from "@/types/api-contract";
+import { ApiError, Game, GameDetails } from "@/types/api-contract";
 import { getFallbackLeagueMetadata } from "@/lib/leagues/leagueConfig";
-import { sampleGameDetails } from "./boxScores";
-import { decodeGameId, sampleGame } from "./games";
+import { sampleGameDetails, teamStats } from "./boxScores";
+import {
+  SampleGame,
+  decodeGameId,
+  hasDetailsOnDemand,
+  sampleGame,
+  winChances,
+} from "./games";
 import { samplePlayByPlay } from "./playByPlay";
 import {
   isSampleLeague,
@@ -23,6 +29,19 @@ const GAME_PATH = /^\/api\/v1\/games\/(\d+)\/(details|plays)$/;
 
 function errorResponse(status: number, error: ApiError): Response {
   return Response.json(error, { status });
+}
+
+// The other leagues have their stats and chances to win on the game.
+function gameDetails(game: SampleGame): GameDetails {
+  const hasStarted = game.state === "live" || game.state === "final";
+  return {
+    ...sampleGameDetails(game),
+    ...(hasDetailsOnDemand(game) &&
+      hasStarted && {
+        stats: teamStats(game),
+        ...(game.state === "live" && winChances(game)),
+      }),
+  };
 }
 
 // The backend's paged envelope, always as a single page.
@@ -58,7 +77,7 @@ export function sampleBackendResponse(
     }
     const game = sampleGame(key);
     return Response.json(
-      part === "plays" ? samplePlayByPlay(game) : sampleGameDetails(game),
+      part === "plays" ? samplePlayByPlay(game) : gameDetails(game),
     );
   }
 

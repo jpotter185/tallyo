@@ -2,6 +2,7 @@ import { LeagueMetadata } from "@/types/api-contract";
 import {
   TeamStat,
   baseballStatsToDisplay,
+  basketballStatsToDisplay,
   footballStatsToDisplay,
   hockeyStatsToDisplay,
   soccerStatsToDisplay,
@@ -46,6 +47,12 @@ export interface LeagueRuntimeConfig {
   // Set for leagues whose games can be filtered by conference and Top 25: short
   // names for the standings' conferences, with the ones to list first.
   conferenceLabels?: Map<string, string>;
+  // For a league with too many games to list them all at first: the conferences,
+  // as the standings name them, whose games it opens on, with those of the Top 25.
+  featuredConferences?: Set<string>;
+  // The stats and chances to win aren't on the games but in their details, which
+  // are loaded when a game is opened.
+  hasStatsInDetails: boolean;
   // Shows the chance that a live game ends on a score the league never had, and
   // marks the finished games that did.
   showsScorigami: boolean;
@@ -144,6 +151,20 @@ const DEFAULT_LEAGUE_METADATA: LeagueMetadata[] = [
     supportsLiveDetails: true,
     supportsPlayerStats: true,
   },
+  {
+    id: "cbb",
+    label: "CBB",
+    path: "/cbb",
+    supportsStandings: true,
+    contextMode: "date",
+    supportsYearFilter: false,
+    supportsWeekFilter: false,
+    statsProfile: "basketball",
+    teamOrder: "away-left",
+    supportsOdds: true,
+    supportsLiveDetails: true,
+    supportsPlayerStats: true,
+  },
 ];
 
 // ESPN names the round before or after the bowl, and has shortened the playoff's
@@ -156,14 +177,24 @@ const collegePlayoffRound = (title: string, round: string): PlayoffRound => ({
 });
 
 interface LeaguePreset {
-  seasonTypes: Map<string, string>;
-  numberOfWeeks: Map<string, number>;
-  yearOptions: string[];
+  seasonTypes?: Map<string, string>;
+  numberOfWeeks?: Map<string, number>;
+  yearOptions?: string[];
   seasonTypesByDay?: Set<string>;
   playoffRounds?: PlayoffRound[];
   conferenceLabels?: Map<string, string>;
+  featuredConferences?: Set<string>;
+  hasStatsInDetails?: boolean;
   showsScorigami?: boolean;
 }
+
+const BIG_BASKETBALL_CONFERENCES = new Map<string, string>([
+  ["Big Ten Conference", "Big Ten"],
+  ["Southeastern Conference", "SEC"],
+  ["Atlantic Coast Conference", "ACC"],
+  ["Big 12 Conference", "Big 12"],
+  ["Big East Conference", "Big East"],
+]);
 
 // Season/week/year selector options are a UI presentation concern layered on
 // top of backend metadata; only season-mode leagues have them.
@@ -215,12 +246,11 @@ const UI_PRESETS: Record<string, LeaguePreset> = {
       ["FBS Independents", "Independents"],
     ]),
   },
-};
-
-const EMPTY_PRESET = {
-  seasonTypes: new Map<string, string>(),
-  numberOfWeeks: new Map<string, number>(),
-  yearOptions: [] as string[],
+  cbb: {
+    conferenceLabels: BIG_BASKETBALL_CONFERENCES,
+    featuredConferences: new Set(BIG_BASKETBALL_CONFERENCES.keys()),
+    hasStatsInDetails: true,
+  },
 };
 
 // Standings columns and grouping differ by league; leagues not listed here
@@ -274,6 +304,10 @@ const SCORING_PLAY_PERIOD_LABELS: Record<string, PeriodLabel> = {
       ? `${overtimeLabel(period, 3, "P")} - ${clock}`
       : overtimeLabel(period, 3, "P");
   },
+  basketball: (period, clock) =>
+    [period == null ? "" : overtimeLabel(period, 2, "H"), clock]
+      .filter(Boolean)
+      .join(" - "),
   // Soccer clocks already read as match minutes, like 54'.
   soccer: (period, clock) => clock ?? (period == null ? "" : `Half ${period}`),
   football: (period, clock) => {
@@ -295,6 +329,9 @@ function getStatsForProfile(profile?: string): TeamStat[] {
   if (profile === "baseball") {
     return baseballStatsToDisplay;
   }
+  if (profile === "basketball") {
+    return basketballStatsToDisplay;
+  }
   return footballStatsToDisplay;
 }
 
@@ -308,7 +345,7 @@ export function buildLeagueConfigs(
   const source =
     metadata && metadata.length > 0 ? metadata : DEFAULT_LEAGUE_METADATA;
   return source.map((league) => {
-    const preset: LeaguePreset = UI_PRESETS[league.id] ?? EMPTY_PRESET;
+    const preset: LeaguePreset = UI_PRESETS[league.id] ?? {};
     return {
       id: league.id,
       label: league.label,
@@ -320,12 +357,14 @@ export function buildLeagueConfigs(
       teamOrder: league.teamOrder,
       contextMode: league.contextMode as LeagueContextMode,
       statsProfile: league.statsProfile,
-      seasonTypes: preset.seasonTypes,
-      numberOfWeeks: preset.numberOfWeeks,
-      yearOptions: preset.yearOptions,
+      seasonTypes: preset.seasonTypes ?? new Map<string, string>(),
+      numberOfWeeks: preset.numberOfWeeks ?? new Map<string, number>(),
+      yearOptions: preset.yearOptions ?? [],
       seasonTypesByDay: preset.seasonTypesByDay ?? new Set<string>(),
       playoffRounds: preset.playoffRounds ?? [],
       conferenceLabels: preset.conferenceLabels,
+      featuredConferences: preset.featuredConferences,
+      hasStatsInDetails: preset.hasStatsInDetails ?? false,
       showsScorigami: preset.showsScorigami ?? false,
       statsToDisplay: getStatsForProfile(league.statsProfile),
       standingsLayout: STANDINGS_LAYOUTS[league.id] ?? "default",

@@ -1,11 +1,9 @@
+import { useState } from "react";
 import {
   ALL_GAMES,
   FilterOption,
-  conferenceOf,
-  conferenceWithoutTeams,
   filterGames,
-  listConferences,
-  listFilterOptions,
+  resolveFilter,
 } from "@/lib/gameFilter";
 import { LeagueId, LeagueRuntimeConfig } from "@/lib/leagues/leagueConfig";
 import { writeLocalStore } from "@/lib/storage/localStore";
@@ -31,32 +29,32 @@ export function useGameFilter(
   games: Game[],
   standings: StandingsGroup[] | undefined,
   hasStandingsError: boolean,
+  // For this visit, until something else is picked. What's remembered stays.
+  opensOnAllGames: boolean,
 ): GameFilter | null {
-  const saved = useLocalStoreValue(storageKey(league)) ?? ALL_GAMES;
+  const remembered = useLocalStoreValue(storageKey(league));
+  const [hasPicked, setHasPicked] = useState(false);
   const labels = config?.conferenceLabels;
   if (!labels) {
     return null;
   }
-
-  // Until the standings load, a picked conference shows no games rather than
-  // every game.
-  const picked = conferenceOf(saved);
-  const isLoading = !!picked && !standings && !hasStandingsError;
-  const conferences = isLoading
-    ? [conferenceWithoutTeams(picked, labels)]
-    : listConferences(standings ?? [], labels);
-  const options = listFilterOptions(games, conferences);
-  // A saved filter that this week doesn't have shows every game, and is still
-  // there for the next week.
-  const value = options.some((option) => option.value === saved)
-    ? saved
-    : ALL_GAMES;
+  const { value, defaultValue, options, conferences, isLoading } =
+    resolveFilter(
+      opensOnAllGames && !hasPicked ? ALL_GAMES : remembered,
+      games,
+      standings,
+      hasStandingsError,
+      labels,
+      config.featuredConferences,
+    );
 
   return {
     options,
     value,
-    onChange: (next) =>
-      writeLocalStore(storageKey(league), next === ALL_GAMES ? null : next),
+    onChange: (next) => {
+      setHasPicked(true);
+      writeLocalStore(storageKey(league), next === defaultValue ? null : next);
+    },
     apply: (all) => filterGames(all, value, conferences),
     isLoading,
   };

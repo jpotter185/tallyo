@@ -48,7 +48,7 @@ const contrast = (a: string, b: string) => {
 };
 
 test("every pair of sample teams stands out from the panel in both modes", () => {
-  for (const league of ["nfl", "cfb", "nhl", "mls", "mlb"]) {
+  for (const league of ["nfl", "cfb", "nhl", "mls", "mlb", "cbb"]) {
     const teams = sampleTeams(league).map(({ primaryColor, alternateColor }) =>
       team(primaryColor, alternateColor),
     );

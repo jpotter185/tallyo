@@ -323,6 +323,56 @@ function wholePeriods(game: SampleGame, random: Random): PlayByPlay {
   );
 }
 
+// One list per half, with the clock counting down.
+function basketballPlayByPlay(game: SampleGame, random: Random): PlayByPlay {
+  const { teams, moment } = game;
+  const periods = new Map<number, PlayGroup[]>();
+  const lastPeriod =
+    moment?.period ?? Math.max(2, ...game.plays.map(({ period }) => period));
+  for (let period = 1; period <= lastPeriod; period++) {
+    const end = period === moment?.period ? (moment.secondsLeft ?? 0) : 0;
+    const scores = game.plays
+      .filter((play) => play.period === period)
+      .map((score, index) => ({
+        left: toSeconds(score.clock),
+        play: {
+          id: `${game.id}-${period}-score-${index}`,
+          teamId: String(teams[score.side].id),
+          ...scoringPlay(score),
+          ...scoreAt(game.plays.slice(0, game.plays.indexOf(score) + 1)),
+        },
+      }));
+    const fillers = Array.from({ length: period > 2 ? 4 : 30 }, (_, index) => {
+      const left = random.int(end + 1, period > 2 ? 299 : 1199);
+      const team = teams[random.pick<Side>(["home", "away"])];
+      const player = samplePlayer(team.id, random.int(0, 8)).playerName;
+      const play: Play = {
+        id: `${game.id}-${period}-${index}`,
+        teamId: String(team.id),
+        text: random.pick([
+          `${player} misses ${random.int(5, 26)}-foot jumper`,
+          `${player} defensive rebound`,
+          `Foul on ${player}`,
+          `${player} lost ball turnover`,
+        ]),
+        period,
+        clock: toClock(left),
+        scoringPlay: false,
+      };
+      return { left, play };
+    });
+    periods.set(period, [
+      {
+        id: `period-${period}`,
+        plays: [...scores, ...fillers]
+          .sort((a, b) => b.left - a.left)
+          .map(({ play }) => play),
+      },
+    ]);
+  }
+  return toPeriods(game, periods, withOvertime(2));
+}
+
 export function samplePlayByPlay(game: SampleGame): PlayByPlay {
   if (game.state !== "live" && game.state !== "final") {
     return { gameId: game.id, periods: [] };
@@ -334,6 +384,8 @@ export function samplePlayByPlay(game: SampleGame): PlayByPlay {
       return wholePeriods(game, random);
     case "baseball":
       return baseballPlayByPlay(game, random);
+    case "basketball":
+      return basketballPlayByPlay(game, random);
     default:
       return footballPlayByPlay(game, random);
   }

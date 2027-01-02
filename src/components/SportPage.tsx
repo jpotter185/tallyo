@@ -71,9 +71,14 @@ function toListedWeek(
 
 interface SportPageProps {
   league: LeagueId;
+  // Instead of on the filter that's remembered, or the league's first one.
+  opensOnAllGames?: boolean;
 }
 
-export default function SportPage({ league }: SportPageProps) {
+export default function SportPage({
+  league,
+  opensOnAllGames = false,
+}: SportPageProps) {
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [dateOptions, setDateOptions] = useState<string[]>([]);
@@ -214,6 +219,7 @@ export default function SportPage({ league }: SportPageProps) {
     games,
     standings,
     !!standingsError,
+    opensOnAllGames,
   );
   const applyFilter = filter?.apply ?? ((all: Game[]) => all);
   const isBowlSeason =

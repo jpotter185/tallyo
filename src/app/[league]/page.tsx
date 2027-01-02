@@ -6,13 +6,19 @@ interface LeaguePageProps {
   params: Promise<{
     league: string;
   }>;
+  searchParams: Promise<{ games?: string | string[] }>;
 }
 
-export default async function LeaguePage({ params }: LeaguePageProps) {
+export default async function LeaguePage({
+  params,
+  searchParams,
+}: LeaguePageProps) {
   const { league: leagueParam } = await params;
   const league = parseLeagueId(leagueParam);
   if (!league) {
     notFound();
   }
-  return <SportPage league={league} />;
+  // The dashboard's link to the games it leaves out.
+  const opensOnAllGames = (await searchParams).games === "all";
+  return <SportPage league={league} opensOnAllGames={opensOnAllGames} />;
 }

@@ -7,6 +7,8 @@ import {
 } from "@/types/api-contract";
 import type { SampleGame } from "./games";
 import {
+  BASKETBALL_BENCH,
+  BASKETBALL_STARTERS,
   BATTERS,
   FOOTBALL,
   HOCKEY_SKATERS,
@@ -26,13 +28,14 @@ function sidePlays({ plays }: SampleGame, side: Side): SamplePlay[] {
 }
 
 // Share of the game played, so a live game's totals are smaller than a final's.
+const PERIODS: Record<string, number> = {
+  football: 4,
+  hockey: 3,
+  basketball: 2,
+};
+
 function progress({ moment, profile }: SampleGame): number {
-  if (!moment) {
-    return 1;
-  }
-  return (
-    moment.period / (profile === "football" ? 4 : profile === "hockey" ? 3 : 9)
-  );
+  return moment ? moment.period / (PERIODS[profile] ?? 9) : 1;
 }
 
 function average(total: number, count: number, digits = 1): string {
@@ -628,6 +631,146 @@ function baseballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
   ];
 }
 
+// Basketball ----------------------------------------------------------------
+
+function basketballBox(game: SampleGame, side: Side) {
+  const random = statRandom(game, side);
+  const plays = sidePlays(game, side);
+  const share = progress(game);
+  return [...BASKETBALL_STARTERS, ...BASKETBALL_BENCH].map((number) => {
+    const isStarter = BASKETBALL_STARTERS.includes(number);
+    const scored = plays.filter((play) => play.players[0] === number);
+    const made = (points: number) =>
+      scored.filter((play) => play.points === points).length;
+    const missed = (most: number) => Math.round(random.int(0, most) * share);
+    const threes = made(3);
+    const threesMissed = missed(4);
+    const offensive = missed(isStarter ? 3 : 1);
+    return {
+      number,
+      isStarter,
+      minutes: Math.round(random.int(...MINUTES[isStarter ? 0 : 1]) * share),
+      points: sumOf(scored, ({ points }) => points),
+      fieldGoals: threes + made(2),
+      fieldGoalsTried: threes + made(2) + threesMissed + missed(5),
+      threes,
+      threesTried: threes + threesMissed,
+      freeThrows: made(1),
+      freeThrowsTried: made(1) + missed(1),
+      offensive,
+      rebounds: offensive + Math.round(random.int(1, 6) * share),
+      assists: plays.filter((play) => play.players[1] === number).length,
+      turnovers: missed(3),
+      steals: missed(2),
+      blocks: missed(2),
+      fouls: missed(4),
+    };
+  });
+}
+
+const MINUTES: [min: number, max: number][] = [
+  [26, 36],
+  [8, 16],
+];
+
+type ShooterStat = Exclude<
+  keyof ReturnType<typeof basketballBox>[number],
+  "number" | "isStarter"
+>;
+
+function basketballTotal(game: SampleGame, side: Side) {
+  const players = basketballBox(game, side);
+  return (stat: ShooterStat) => sumOf(players, (player) => player[stat]);
+}
+
+function basketballTeamStats(game: SampleGame, side: Side) {
+  const total = basketballTotal(game, side);
+  const random = seededRandom(`${game.id}:${side}:team`);
+  const leads: Record<Side, number> = { home: 0, away: 0 };
+  const score = { home: 0, away: 0 };
+  for (const play of game.plays) {
+    score[play.side] += play.points;
+    leads.home = Math.max(leads.home, score.home - score.away);
+    leads.away = Math.max(leads.away, score.away - score.home);
+  }
+  const awayLed = seededRandom(`${game.id}:lead`).int(20, 75);
+  return {
+    "fieldGoalsMade-fieldGoalsAttempted": `${total("fieldGoals")}-${total("fieldGoalsTried")}`,
+    "threePointFieldGoalsMade-threePointFieldGoalsAttempted": `${total("threes")}-${total("threesTried")}`,
+    "freeThrowsMade-freeThrowsAttempted": `${total("freeThrows")}-${total("freeThrowsTried")}`,
+    totalRebounds: String(total("rebounds")),
+    offensiveRebounds: String(total("offensive")),
+    assists: String(total("assists")),
+    steals: String(total("steals")),
+    blocks: String(total("blocks")),
+    totalTurnovers: String(total("turnovers")),
+    fouls: String(total("fouls")),
+    pointsInPaint: String(random.int(8, 20) * 2),
+    fastBreakPoints: String(random.int(2, 14)),
+    turnoverPoints: String(random.int(4, 20)),
+    largestLead: String(leads[side]),
+    leadPercentage: String(side === "away" ? awayLed : 95 - awayLed),
+  };
+}
+
+function basketballPlayers(game: SampleGame, side: Side): PlayerStatGroup[] {
+  const teamId = game.teams[side].id;
+  const total = basketballTotal(game, side);
+  const row = (stat: (name: ShooterStat) => number) => [
+    stat("points"),
+    `${stat("fieldGoals")}-${stat("fieldGoalsTried")}`,
+    `${stat("threes")}-${stat("threesTried")}`,
+    `${stat("freeThrows")}-${stat("freeThrowsTried")}`,
+    stat("rebounds"),
+    stat("assists"),
+    stat("turnovers"),
+    stat("steals"),
+    stat("blocks"),
+    stat("offensive"),
+    stat("rebounds") - stat("offensive"),
+    stat("fouls"),
+  ];
+  return [
+    {
+      teamId,
+      category: "players",
+      labels: [
+        ...["MIN", "PTS", "FG", "3PT", "FT", "REB", "AST", "TO", "STL", "BLK"],
+        ...["OREB", "DREB", "PF"],
+      ],
+      totals: ["", ...row(total)].map(String),
+      players: basketballBox(game, side).map((player) => ({
+        ...line(teamId, player.number, [
+          player.minutes,
+          ...row((stat) => player[stat]),
+        ]),
+        position: ["G", "G", "F", "F", "C"][player.number % 5],
+        starter: player.isStarter,
+      })),
+    },
+  ];
+}
+
+function basketballLeaders(game: SampleGame, side: Side): StatLeader[] {
+  const players = basketballBox(game, side);
+  return (
+    [
+      ["points", "Points"],
+      ["rebounds", "Rebounds"],
+      ["assists", "Assists"],
+    ] as const
+  ).map(([name, displayName]) => {
+    const top = best(players, (player) => player[name]);
+    return leader(
+      name,
+      displayName,
+      game.teams[side].id,
+      top.number,
+      top[name],
+    );
+  });
+}
+
 // All leagues ---------------------------------------------------------------
 
 export function teamStats(game: SampleGame): TeamStats {
@@ -639,6 +782,8 @@ export function teamStats(game: SampleGame): TeamStats {
         return soccerTeamStats(game, side);
       case "baseball":
         return baseballTeamStats(game, side);
+      case "basketball":
+        return basketballTeamStats(game, side);
       default:
         return footballTeamStats(game, side);
     }
@@ -655,6 +800,8 @@ function leadersFor(game: SampleGame, side: Side): StatLeader[] {
     // The backend has no stat leaders for baseball, only the box score.
     case "baseball":
       return [];
+    case "basketball":
+      return basketballLeaders(game, side);
     default:
       return footballLeaders(game, side);
   }
@@ -701,6 +848,30 @@ function seasonLeadersFor(game: SampleGame, side: Side): StatLeader[] {
     }
     case "baseball":
       return [];
+    case "basketball": {
+      const perGame = (
+        name: string,
+        displayName: string,
+        min: number,
+        max: number,
+      ) => {
+        const value = random.int(min * 10, max * 10) / 10;
+        const number = random.pick(BASKETBALL_STARTERS);
+        return leader(
+          `${name}PerGame`,
+          displayName,
+          teamId,
+          number,
+          value,
+          value.toFixed(1),
+        );
+      };
+      return [
+        perGame("points", "Points", 13, 23),
+        perGame("rebounds", "Rebounds", 6, 11),
+        perGame("assists", "Assists", 3, 8),
+      ];
+    }
     default: {
       const passing = total(190, 285);
       const rushing = total(48, 96);
@@ -753,6 +924,9 @@ function playersFor(game: SampleGame, side: Side): PlayerStatGroup[] {
   if (game.profile === "baseball") {
     return baseballPlayers(game, side);
   }
+  if (game.profile === "basketball") {
+    return basketballPlayers(game, side);
+  }
   // Hockey and soccer have no player tables in the backend either.
   return game.profile === "football" ? footballPlayers(game, side) : [];
 }
@@ -782,11 +956,13 @@ export function sampleGameDetails(game: SampleGame): GameDetails {
   }
 
   const score = { home: 0, away: 0 };
+  // Basketball has about 80, so the backend leaves them to the play by play.
+  const scoringPlays = game.profile === "basketball" ? [] : game.plays;
   return {
     gameId: game.id,
     leaders: SIDES.flatMap((side) => leadersFor(game, side)),
     seasonLeaders: [],
-    scoringPlays: game.plays.map((play, index) => {
+    scoringPlays: scoringPlays.map((play, index) => {
       score[play.side] += play.points;
       const team = game.teams[play.side];
       // Soccer goals come without a running score, as in the real data.

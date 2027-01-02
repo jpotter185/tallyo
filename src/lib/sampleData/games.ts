@@ -21,7 +21,7 @@ export interface SampleGameKey {
   slot: number;
 }
 
-const LEAGUES: LeagueId[] = ["nfl", "cfb", "nhl", "mls", "mlb"];
+const LEAGUES: LeagueId[] = ["nfl", "cfb", "nhl", "mls", "mlb", "cbb"];
 const STATES: SampleState[] = [
   "upcoming",
   "live",
@@ -29,7 +29,7 @@ const STATES: SampleState[] = [
   "postponed",
   "undecided",
 ];
-const ID_PATTERN = /^9([0-4])([0-4])(\d{5})(\d{2})$/;
+const ID_PATTERN = /^9([0-5])([0-4])(\d{5})(\d{2})$/;
 
 // Today's games cover every state a card can be in. Leagues with fewer sample
 // teams stop partway down the list.
@@ -95,6 +95,26 @@ const LIVE_MOMENTS: Record<string, LiveMoment[]> = {
       shortPeriod: "2:05 - 3rd",
     },
   ],
+  basketball: [
+    {
+      period: 2,
+      secondsLeft: 522,
+      status: "STATUS_IN_PROGRESS",
+      shortPeriod: "8:42 - 2nd",
+    },
+    {
+      period: 1,
+      secondsLeft: 0,
+      status: "STATUS_HALFTIME",
+      shortPeriod: "Halftime",
+    },
+    {
+      period: 2,
+      secondsLeft: 41,
+      status: "STATUS_IN_PROGRESS",
+      shortPeriod: "0:41 - 2nd",
+    },
+  ],
   baseball: [
     {
       period: 5,
@@ -129,6 +149,7 @@ const VENUE_NAMES: Record<string, string> = {
   football: "Stadium",
   hockey: "Arena",
   baseball: "Ballpark",
+  basketball: "Arena",
   soccer: "Stadium",
 };
 
@@ -168,6 +189,10 @@ export function decodeGameId(id: string): SampleGameKey | null {
 function profileOf(league: LeagueId): string {
   return getLeagueConfigById(league)?.statsProfile ?? "football";
 }
+
+/** Whether the backend has a game's stats only in its details. */
+export const hasDetailsOnDemand = ({ profile }: SampleGame): boolean =>
+  profile === "basketball";
 
 /** Enough games for every sample team to play once. */
 export function gamesPerDay(league: LeagueId): number {
@@ -231,19 +256,19 @@ function toTeam(
   };
 }
 
-// The best sample teams get a ranking, so ranked and unranked cards both show.
+// How many of a league's best sample teams get a ranking, so ranked and unranked
+// cards both show.
+const RANKED_TEAMS: Record<LeagueId, number> = { cfb: 12, cbb: 6 };
+
 function collegeRanking(
   league: LeagueId,
   team: SampleTeam,
 ): string | undefined {
-  if (league !== "cfb") {
-    return undefined;
-  }
   const ranked = [...sampleTeams(league)].sort(
     (a, b) => a.losses - b.losses || b.wins - a.wins,
   );
   const index = ranked.findIndex(({ id }) => id === team.id);
-  return index < 12 ? String(index + 1) : undefined;
+  return index < (RANKED_TEAMS[league] ?? 0) ? String(index + 1) : undefined;
 }
 
 // What the backend has for a playoff game before its teams have qualified.
@@ -273,7 +298,7 @@ function finalPeriodText({ profile, plays }: SampleGame): string {
         ? "Final/OT"
         : "Final";
   }
-  return lastPeriod > 4 ? "Final/OT" : "Final";
+  return lastPeriod > (profile === "basketball" ? 2 : 4) ? "Final/OT" : "Final";
 }
 
 function statusOf(game: SampleGame): { status: string; shortPeriod: string } {
@@ -295,12 +320,28 @@ function statusOf(game: SampleGame): { status: string; shortPeriod: string } {
   }
 }
 
+const CHANCE_PER_POINT: Record<string, number> = {
+  football: 0.04,
+  basketball: 0.04,
+};
+
 function homeChanceOf({ plays, profile }: SampleGame): number {
   const { home, away } = scoreOf(plays);
   return Math.min(
     0.97,
-    Math.max(0.03, 0.5 + (home - away) * (profile === "football" ? 0.04 : 0.2)),
+    Math.max(0.03, 0.5 + (home - away) * (CHANCE_PER_POINT[profile] ?? 0.2)),
   );
+}
+
+/** Each team's chance to win a live game, as the backend words it. */
+export function winChances(
+  game: SampleGame,
+): Pick<Game, "homeWinPercentage" | "awayWinPercentage"> {
+  const homeChance = homeChanceOf(game);
+  return {
+    homeWinPercentage: homeChance.toFixed(3),
+    awayWinPercentage: (1 - homeChance).toFixed(3),
+  };
 }
 
 function liveDetails(game: SampleGame): Partial<Game> {
@@ -309,11 +350,9 @@ function liveDetails(game: SampleGame): Partial<Game> {
     return {};
   }
   const random = seededRandom(`${game.id}:live`);
-  const homeChance = homeChanceOf(game);
   const details: Partial<Game> = {
     lastPlay: plays[plays.length - 1]?.text,
-    homeWinPercentage: homeChance.toFixed(3),
-    awayWinPercentage: (1 - homeChance).toFixed(3),
+    ...(hasDetailsOnDemand(game) ? {} : winChances(game)),
     balls: moment.balls,
     strikes: moment.strikes,
     outs: moment.outs,
@@ -336,10 +375,13 @@ function liveDetails(game: SampleGame): Partial<Game> {
   };
 }
 
+const isPointSport = (profile: string) =>
+  profile === "football" || profile === "basketball";
+
 function spreadText({ id, profile, teams }: SampleGame): string {
   const random = seededRandom(`${id}:odds`);
   const favorite = random.pick([teams.home, teams.away]).abbreviation;
-  return profile === "football"
+  return isPointSport(profile)
     ? `${favorite} -${random.int(1, 9)}.5`
     : `${favorite} -${random.int(11, 24) * 10}`;
 }
@@ -375,9 +417,15 @@ function liveOdds(game: SampleGame): LiveOdds {
     homeMoneyLine: withSign(moneyLine(homeChance)),
     awayMoneyLine: withSign(moneyLine(1 - homeChance)),
     drawMoneyLine: game.profile === "soccer" ? "+240" : undefined,
-    overUnder: String(home + away + (game.profile === "football" ? 20.5 : 2.5)),
+    overUnder: String(home + away + (isPointSport(game.profile) ? 20.5 : 2.5)),
   };
 }
+
+const ESPN_PATHS: Record<LeagueId, string> = {
+  cfb: "college-football",
+  cbb: "mens-college-basketball",
+  mls: "soccer",
+};
 
 const toIsoTime = (time: Date) => time.toISOString().replace(/\.\d+Z$/, "Z");
 
@@ -439,7 +487,7 @@ export function toGame(game: SampleGame, start: Date, headline?: string): Game {
     period: shortPeriod,
     shortPeriod,
     channel: CHANNELS[game.slot % CHANNELS.length],
-    espnLink: `https://www.espn.com/${league === "cfb" ? "college-football" : league === "mls" ? "soccer" : league}/`,
+    espnLink: `https://www.espn.com/${ESPN_PATHS[league] ?? league}/`,
     winner,
     headline,
     gameOdd: isFinal
@@ -449,7 +497,7 @@ export function toGame(game: SampleGame, start: Date, headline?: string): Game {
           live: state === "live" ? liveOdds(game) : undefined,
         },
     gameStatus: status,
-    stats: started ? teamStats(game) : undefined,
+    stats: started && !hasDetailsOnDemand(game) ? teamStats(game) : undefined,
     finalGame: isFinal,
     homeRecordAtTimeOfGame: recordText(teams.home),
     awayRecordAtTimeOfGame: recordText(teams.away),
