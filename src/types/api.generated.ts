@@ -47,7 +47,7 @@ export interface components {
     };
     Game: {
       id: string;
-      league: "nfl" | "cfb" | "nhl" | "mls" | "mlb";
+      league: "nfl" | "cfb" | "nhl" | "mls" | "mlb" | "cbb";
       homeTeam: components["schemas"]["Team"];
       awayTeam: components["schemas"]["Team"];
       stadiumName?: string;
@@ -95,7 +95,8 @@ export interface components {
       contextMode: "season" | "date";
       supportsYearFilter: boolean;
       supportsWeekFilter: boolean;
-      statsProfile: "football" | "hockey" | "soccer" | "baseball";
+      statsProfile:
+        "football" | "hockey" | "soccer" | "baseball" | "basketball";
       teamOrder: "away-left" | "home-left";
       supportsOdds: boolean;
       supportsLiveDetails: boolean;
@@ -220,6 +221,9 @@ export interface components {
       seasonLeaders: components["schemas"]["StatLeader"][];
       scoringPlays: components["schemas"]["ScoringPlay"][];
       players: components["schemas"]["PlayerStatGroup"][];
+      stats?: components["schemas"]["TeamStats"];
+      homeWinPercentage?: string;
+      awayWinPercentage?: string;
     };
     WhoamiResponse: {
       subject: string;

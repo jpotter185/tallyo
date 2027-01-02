@@ -67,6 +67,8 @@ const TotalRow: React.FC<{ totals?: string[] }> = ({ totals }) =>
 
 interface GameProps {
   game: Game;
+  isLoadingDetails: boolean;
+  hasDetailsError: boolean;
   leaders: Map<string, StatLeader>;
   scoringPlays: ScoringPlay[];
   isScoringPlaysOpen: boolean;
@@ -85,6 +87,8 @@ interface GameProps {
 
 const FullSizeGameCard: React.FC<GameProps> = ({
   game,
+  isLoadingDetails,
+  hasDetailsError,
   leaders,
   scoringPlays,
   isScoringPlaysOpen,
@@ -246,6 +250,17 @@ const FullSizeGameCard: React.FC<GameProps> = ({
     },
   ].filter((section) => !!section);
 
+  // Only for a game that has nothing else to show for its stats yet. The others
+  // come with theirs.
+  const statsNotice =
+    !hasStarted || teamStatRows.length > 0 || leaders.size > 0
+      ? null
+      : isLoadingDetails
+        ? "Loading stats..."
+        : hasDetailsError
+          ? "The stats couldn't be loaded."
+          : null;
+
   const winChance = isLive ? winChanceOf(game, left.statSide) : null;
   const place = [game.headline && game.stadiumName, game.location]
     .filter(Boolean)
@@ -272,6 +287,11 @@ const FullSizeGameCard: React.FC<GameProps> = ({
         </div>
       )}
       {league.showsScorigami && <Scorigami game={game} />}
+      {statsNotice && (
+        <p role="status" className={`${PANEL} p-3`}>
+          {statsNotice}
+        </p>
+      )}
       {sections.length > 0 && (
         <div className={`${PANEL} ${PANEL_ROWS}`}>
           {sections.map(({ title, isOpen, onToggle, content }) => (

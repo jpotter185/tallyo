@@ -10,7 +10,7 @@ const APP_PORT = 3411;
 const APP = `http://localhost:${APP_PORT}`;
 const TIME_ZONE = "America/New_York";
 const BANNER = "Preview with sample data";
-const LEAGUES = ["nfl", "cfb", "nhl", "mls", "mlb"];
+const LEAGUES = ["nfl", "cfb", "nhl", "mls", "mlb", "cbb"];
 
 // A stand-in backend, which can also be "down".
 const backendDown = { code: "DOWN", message: "backend is down" };
@@ -153,7 +153,9 @@ await withApp({ VERCEL_ENV: "preview", BACKEND_URL: "" }, async () => {
       } else if (game.gameStatus !== "STATUS_POSTPONED") {
         assert.equal(details.seasonLeaders.length, 0, `${game.id} has started`);
         // What the team stat bars are drawn from.
-        for (const side of [game.stats?.homeStats, game.stats?.awayStats]) {
+        // College basketball has them in the details instead.
+        const stats = league === "cbb" ? details.stats : game.stats;
+        for (const side of [stats?.homeStats, stats?.awayStats]) {
           assert.ok(Object.keys(side ?? {}).length >= 8, `${game.id} stats`);
         }
         assert.ok(game.homeTeam.primaryColor, `${game.id} team colors`);
@@ -182,10 +184,19 @@ await withApp({ VERCEL_ENV: "preview", BACKEND_URL: "" }, async () => {
         !isUpcoming && game.gameStatus !== "STATUS_POSTPONED",
         `${game.id} plays`,
       );
+      const scoring = plays.filter(({ scoringPlay }) => scoringPlay);
+      if (league === "cbb") {
+        // It has no list of them, so the last one has to have the score.
+        assert.equal(details.scoringPlays.length, 0, `${game.id} list`);
+        if (scoring.length > 0) {
+          const { homeScore, awayScore } = scoring.at(-1);
+          assert.equal(String(homeScore), game.homeScore, game.id);
+          assert.equal(String(awayScore), game.awayScore, game.id);
+        }
+        continue;
+      }
       assert.deepEqual(
-        plays
-          .filter(({ scoringPlay }) => scoringPlay)
-          .map(({ text, homeScore }) => [text, homeScore]),
+        scoring.map(({ text, homeScore }) => [text, homeScore]),
         details.scoringPlays.map(({ displayText, homeScore }) => [
           displayText,
           homeScore,

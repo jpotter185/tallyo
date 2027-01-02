@@ -1,5 +1,6 @@
 import {
   ALL_GAMES,
+  FEATURED,
   FilterOption,
   conferenceOf,
   conferenceWithoutTeams,
@@ -32,31 +33,48 @@ export function useGameFilter(
   standings: StandingsGroup[] | undefined,
   hasStandingsError: boolean,
 ): GameFilter | null {
-  const saved = useLocalStoreValue(storageKey(league)) ?? ALL_GAMES;
+  const picked = useLocalStoreValue(storageKey(league));
   const labels = config?.conferenceLabels;
   if (!labels) {
     return null;
   }
+  const featured = config.featuredConferences;
+  const defaultValue = featured ? FEATURED : ALL_GAMES;
+  const saved = picked ?? defaultValue;
 
   // Until the standings load, a picked conference shows no games rather than
-  // every game.
-  const picked = conferenceOf(saved);
-  const isLoading = !!picked && !standings && !hasStandingsError;
-  const conferences = isLoading
-    ? [conferenceWithoutTeams(picked, labels)]
-    : listConferences(standings ?? [], labels);
-  const options = listFilterOptions(games, conferences);
+  // every game, and the featured games are only the Top 25's.
+  const conference = conferenceOf(saved);
+  const isLoading =
+    (!!conference || saved === FEATURED) && !standings && !hasStandingsError;
+  const conferences =
+    isLoading && conference
+      ? [conferenceWithoutTeams(conference, labels)]
+      : listConferences(standings ?? [], labels, featured);
+  const options = listFilterOptions(
+    games,
+    conferences,
+    // Without the standings nobody knows which games those are.
+    !!featured && (isLoading || !!standings),
+  );
+  // Nobody picked the default, so it gives way on a day with none of its games.
+  const isDefaultEmpty =
+    !picked &&
+    !isLoading &&
+    games.length > 0 &&
+    filterGames(games, defaultValue, conferences).length === 0;
   // A saved filter that this week doesn't have shows every game, and is still
   // there for the next week.
-  const value = options.some((option) => option.value === saved)
-    ? saved
-    : ALL_GAMES;
+  const value =
+    !isDefaultEmpty && options.some((option) => option.value === saved)
+      ? saved
+      : ALL_GAMES;
 
   return {
     options,
     value,
     onChange: (next) =>
-      writeLocalStore(storageKey(league), next === ALL_GAMES ? null : next),
+      writeLocalStore(storageKey(league), next === defaultValue ? null : next),
     apply: (all) => filterGames(all, value, conferences),
     isLoading,
   };

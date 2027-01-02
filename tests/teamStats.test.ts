@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   StatScale,
   baseballStatsToDisplay,
+  basketballStatsToDisplay,
   footballStatsToDisplay,
   hockeyStatsToDisplay,
   soccerStatsToDisplay,
@@ -81,6 +82,7 @@ test("each sport's main stats stay a short list, before the others", () => {
     footballStatsToDisplay,
     hockeyStatsToDisplay,
     baseballStatsToDisplay,
+    basketballStatsToDisplay,
     soccerStatsToDisplay,
   ]) {
     const mainCount = stats.filter(({ isMain }) => isMain).length;

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   ALL_GAMES,
+  FEATURED,
   TOP_25,
   conferenceOf,
   conferenceWithoutTeams,
@@ -10,7 +11,10 @@ import {
   listFilterOptions,
 } from "@/lib/gameFilter";
 import { getLeagueConfigById } from "@/lib/leagues/leagueConfig";
-import { sampleGamesInWeek } from "@/lib/sampleData/schedule";
+import {
+  sampleCurrentGames,
+  sampleGamesInWeek,
+} from "@/lib/sampleData/schedule";
 import { sampleStandings } from "@/lib/sampleData/standings";
 import { Game, StandingsGroup, Team } from "@/types/api-contract";
 
@@ -104,10 +108,64 @@ test("top 25 isn't offered for a week without rankings", () => {
   assert.ok(values([]).includes(TOP_25));
 });
 
-test("only college football has the filter", () => {
+test("featured games are the Top 25's and the big conferences'", () => {
+  const { conferenceLabels, featuredConferences } = getLeagueConfigById("cbb")!;
+  const all = listConferences(
+    [
+      group("Atlantic Coast Conference", 150),
+      group("Big East Conference", 41),
+      group("Ivy League", 43),
+      group("Pac-12 Conference", 2250),
+    ],
+    conferenceLabels!,
+    featuredConferences,
+  );
+  const played = [
+    game("big", team(43), team(150)),
+    game("ranked", team(2250, "9"), team(43)),
+    game("small", team(43), team(2250)),
+  ];
+  const featured = filterGames(played, FEATURED, all).map(({ id }) => id);
+  assert.deepEqual(featured, ["big", "ranked"]);
+  assert.deepEqual(
+    listFilterOptions(played, all, true).map(({ label }) => label),
+    [
+      "Top 25 and big conferences",
+      "All games",
+      "Top 25",
+      "ACC",
+      "Big East",
+      "Ivy League",
+      "Pac-12",
+    ],
+  );
+});
+
+test("only basketball has featured games", () => {
+  assert.equal(getLeagueConfigById("cfb")!.featuredConferences, undefined);
+  const values = listFilterOptions(games, conferences).map(
+    ({ value }) => value,
+  );
+  assert.ok(!values.includes(FEATURED));
+});
+
+test("only the college leagues have the filter", () => {
   for (const league of ["nfl", "nhl", "mls", "mlb"]) {
     assert.equal(getLeagueConfigById(league)!.conferenceLabels, undefined);
   }
+});
+
+test("a preview day of basketball has featured games and others", () => {
+  const { conferenceLabels, featuredConferences } = getLeagueConfigById("cbb")!;
+  const now = new Date("2026-12-26T17:00:00Z");
+  const day = sampleCurrentGames("cbb", now, "America/New_York");
+  const all = listConferences(
+    sampleStandings("cbb"),
+    conferenceLabels!,
+    featuredConferences,
+  );
+  const count = filterGames(day, FEATURED, all).length;
+  assert.ok(count > 0 && count < day.length, String(count));
 });
 
 test("a preview Saturday has games for every filter, and leaves some out", () => {

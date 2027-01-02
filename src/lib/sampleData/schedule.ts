@@ -21,6 +21,7 @@ const daysAround = (days: number) =>
 const GAME_DAYS: Record<LeagueId, number[]> = {
   nhl: daysAround(14),
   mlb: daysAround(14),
+  cbb: daysAround(14),
   mls: [-49, -42, -35, 56, 63],
 };
 
